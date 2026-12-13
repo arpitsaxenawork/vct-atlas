@@ -80,7 +80,7 @@ export function HomeSectionsClient({
       <Link
         key={m.id}
         href={`/matches/${m.id}`}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors"
+        className="group tactical-row flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--bg-elevated)]"
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
           {m.status === 'live' ? (
@@ -170,8 +170,8 @@ export function HomeSectionsClient({
       {/* Section 1: Live Matches & Ongoing Events */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#FF4655] animate-pulse" />
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2.5">
+            <span className="radar-dot" />
             Live Matches &amp; Ongoing Events
           </h2>
           <Link href="/tournaments" className="text-xs text-[#FF4655] hover:underline">
@@ -179,7 +179,7 @@ export function HomeSectionsClient({
           </Link>
         </div>
 
-        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+        <div className="tactical-corners rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
           {liveMatches.map(renderMatchRow)}
 
           {ongoingEvents.length > 0 ? (
@@ -191,7 +191,7 @@ export function HomeSectionsClient({
                 <Link
                   key={ev.id}
                   href={`/tournaments/${ev.slug}`}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors"
+                  className="group tactical-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 hover:bg-[var(--bg-elevated)]"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span

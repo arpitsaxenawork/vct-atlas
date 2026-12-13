@@ -12,6 +12,7 @@ async function TeamLoader({ params }: { params: Promise<{ slug: string }> }) {
     <TeamDetailClient
       team={data.team}
       roster={data.roster}
+      rosterSourceLabel={data.rosterSourceLabel}
       tournaments={data.tournaments}
       matches={data.matches}
       teams={data.teams}

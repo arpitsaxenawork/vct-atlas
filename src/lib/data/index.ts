@@ -4,6 +4,7 @@ import { TournamentFilter } from '@/services/vctService';
 import { isSupabaseConfigured, supabaseSelect } from '@/lib/supabase';
 import { fetchLiveVlrEcosystem, LiveEcosystemPayload } from './liveVlr';
 import { fetchVlrMatchDetail, fetchVlrPlayerFallback } from '@/lib/connectors/vlrMatchDetail';
+import { fetchMultiLayerTeamRoster } from '@/lib/connectors/vlrTeamRoster';
 import { toSlug } from '@/lib/slug';
 import {
   ChampionshipPointsEntry,
@@ -263,6 +264,7 @@ export async function getMatchById(id: string): Promise<{
 export async function getTeamBySlug(slug: string): Promise<{
   team?: Team;
   roster: Player[];
+  rosterSourceLabel?: string;
   tournaments: Tournament[];
   matches: Match[];
   teams: Team[];
@@ -290,10 +292,34 @@ export async function getTeamBySlug(slug: string): Promise<{
     return { roster: [], tournaments: [], matches: [], teams: allTeams, error: eco.error };
   }
 
-  const roster = eco.players.filter(
+  const matches = eco.matches.filter((m) => m.teamAId === team.id || m.teamBId === team.id);
+
+  // Multi-layer live roster + transactions extraction (VLR Team Page -> PandaScore -> Recent Match Scoreboards)
+  const liveRoster = await fetchMultiLayerTeamRoster(team.id, team.name, team.slug, matches);
+
+  const statsPlayers = eco.players.filter(
     (p) => p.currentTeamId === team.id || toSlug(p.realName) === toSlug(team.name)
   );
-  const matches = eco.matches.filter((m) => m.teamAId === team.id || m.teamBId === team.id);
+
+  // Merge live roster with any 30-day VLR stat lines we already fetched
+  const roster: Player[] = liveRoster.roster.map((rp) => {
+    const statMatch = statsPlayers.find((sp) => toSlug(sp.ign) === toSlug(rp.ign));
+    return statMatch
+      ? {
+          ...rp,
+          rating: statMatch.rating,
+          acs: statMatch.acs,
+          kd: statMatch.kd,
+          kast: statMatch.kast,
+          adr: statMatch.adr,
+          agentPool: statMatch.agentPool,
+        }
+      : rp;
+  });
+
+  if (roster.length === 0 && statsPlayers.length > 0) {
+    roster.push(...statsPlayers);
+  }
 
   // Dynamically compute W/L recent form from completed matches if empty
   const computedForm =
@@ -315,8 +341,15 @@ export async function getTeamBySlug(slug: string): Promise<{
   );
 
   return {
-    team: { ...team, recentForm: computedForm },
+    team: {
+      ...team,
+      logoUrl: team.logoUrl ?? liveRoster.logoUrl,
+      coachName: liveRoster.coachName ?? team.coachName,
+      transfers: liveRoster.transfers.length > 0 ? liveRoster.transfers : team.transfers,
+      recentForm: computedForm,
+    },
     roster,
+    rosterSourceLabel: liveRoster.sourceLabel,
     tournaments,
     matches,
     teams: allTeams,

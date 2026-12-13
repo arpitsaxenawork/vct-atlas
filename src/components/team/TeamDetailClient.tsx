@@ -33,6 +33,7 @@ import { toSlug } from '@/lib/slug';
 interface TeamDetailClientProps {
   team: Team;
   roster: Player[];
+  rosterSourceLabel?: string;
   tournaments: Tournament[];
   matches: Match[];
   teams: Team[];
@@ -41,6 +42,7 @@ interface TeamDetailClientProps {
 export function TeamDetailClient({
   team,
   roster,
+  rosterSourceLabel,
   tournaments,
   matches,
   teams,
@@ -167,6 +169,11 @@ export function TeamDetailClient({
           <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
             <Users className="w-4 h-4 text-[var(--text-secondary)]" />
             Active Roster &amp; Staff ({roster.length})
+            {rosterSourceLabel === 'recent_matches' && (
+              <span className="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
+                From recent matches
+              </span>
+            )}
           </h2>
           {team.coachName && team.coachName !== '—' && (
             <span className="text-xs text-[var(--text-secondary)]">
@@ -185,7 +192,7 @@ export function TeamDetailClient({
               <Link
                 key={p.id}
                 href={`/players/${p.slug}`}
-                className="flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors"
+                className="group tactical-row flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)]"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <PlayerAvatar player={p} size="md" />
@@ -227,7 +234,7 @@ export function TeamDetailClient({
                 <Link
                   key={m.id}
                   href={`/matches/${m.id}`}
-                  className="flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors text-xs"
+                  className="group tactical-row flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)] text-xs"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <TeamLogo team={opp} fallbackLabel={oppId} size="sm" />

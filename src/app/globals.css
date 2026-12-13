@@ -3,23 +3,27 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #F7F7F5;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #F1F2F4;
-  --text-primary: #111318;
-  --text-secondary: #5A606E;
-  --border-hairline: #E4E6EB;
+  --bg-canvas: #ECE8E1;
+  --bg-surface: #F7F5F0;
+  --bg-elevated: #FFFFFF;
+  --text-primary: #0F1923;
+  --text-secondary: #536271;
+  --border-hairline: rgba(15, 25, 35, 0.12);
   --accent-crimson: #FF4655;
+  --accent-radianite: #0D9488;
+  --accent-gold: #F5A623;
 }
 
 .dark {
-  --bg-canvas: #0D0F12;
-  --bg-surface: #14171D;
-  --bg-elevated: #1B1F27;
-  --text-primary: #F1F3F5;
-  --text-secondary: #8B93A1;
-  --border-hairline: #232730;
+  --bg-canvas: #0F1923;
+  --bg-surface: #162330;
+  --bg-elevated: #1C2B3A;
+  --text-primary: #ECE8E1;
+  --text-secondary: #8B9BB4;
+  --border-hairline: rgba(236, 232, 225, 0.10);
   --accent-crimson: #FF4655;
+  --accent-radianite: #18E0B9;
+  --accent-gold: #F5A623;
 }
 
 @theme inline {
@@ -35,6 +39,89 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Tactical Micro-Interactions */
+.tactical-row {
+  border-left: 2px solid transparent;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.tactical-row:hover {
+  border-left-color: #FF4655;
+}
+
+.tactical-chamfer {
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+.tactical-corners {
+  position: relative;
+}
+.tactical-corners::before,
+.tactical-corners::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  border-color: #FF4655;
+  opacity: 0.65;
+}
+.tactical-corners::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid #FF4655;
+  border-left: 1.5px solid #FF4655;
+}
+.tactical-corners::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid #FF4655;
+  border-right: 1.5px solid #FF4655;
+}
+
+@keyframes radarPing {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.9;
+  }
+  75%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.radar-dot {
+  position: relative;
+  display: inline-flex;
+  width: 7px;
+  height: 7px;
+}
+.radar-dot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: #FF4655;
+  animation: radarPing 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.radar-dot::after {
+  content: '';
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: #FF4655;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-dot::before {
+    animation: none;
+  }
+  .tactical-row {
+    transition: none;
+  }
 }
 
 /* Sleek scrollbars */

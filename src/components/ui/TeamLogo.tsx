@@ -31,7 +31,7 @@ export function TeamLogo({ team, fallbackLabel = 'TBD', size = 'md' }: TeamLogoP
           src={team.logoUrl}
           alt={team.name}
           onError={() => setImgError(true)}
-          className="w-full h-full object-contain"
+          className="w-full h-full object-contain transition-transform duration-150 group-hover:scale-105"
           loading="lazy"
         />
       </div>

@@ -140,7 +140,7 @@ export function TournamentDetailClient({
                 <Link
                   key={m.id}
                   href={`/matches/${m.id}`}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors"
+                  className="group tactical-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 hover:bg-[var(--bg-elevated)]"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)] w-28 shrink-0">

@@ -29,7 +29,7 @@ export function PlayerAvatar({ player, size = 'md' }: PlayerAvatarProps) {
           src={player.avatarUrl}
           alt={player.ign}
           onError={() => setImgError(true)}
-          className="w-full h-full object-cover object-top"
+          className="w-full h-full object-cover object-top transition-transform duration-150 group-hover:scale-105"
           loading="lazy"
         />
       </div>

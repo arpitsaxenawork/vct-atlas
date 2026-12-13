@@ -22,7 +22,7 @@ export function SpoilerMask({
   const revealSpoiler = useAtlasStore((s) => s.revealSpoiler);
 
   if (!spoilerFreeMode || revealed) {
-    return <>{children}</>;
+    return <span className="transition-opacity duration-200">{children}</span>;
   }
 
   return (
@@ -34,10 +34,10 @@ export function SpoilerMask({
         revealSpoiler(spoilerKey);
       }}
       title="Spoiler-Free Mode — click to reveal"
-      className={`inline-flex items-center gap-1 rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-xs font-mono tabular-nums text-[var(--text-secondary)] border border-[var(--border-hairline)] hover:text-[var(--text-primary)] cursor-pointer select-none ${className}`}
+      className={`inline-flex items-center gap-1 rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-xs font-mono tabular-nums text-[var(--text-secondary)] border border-[var(--border-hairline)] hover:text-[var(--text-primary)] cursor-pointer select-none transition-all duration-150 ${className}`}
     >
       <Eye className="w-3 h-3" />
-      <span className="blur-[2px] hover:blur-none transition-all">{placeholder}</span>
+      <span className="blur-[3px] hover:blur-[1px] transition-all duration-150">{placeholder}</span>
     </button>
   );
 }
