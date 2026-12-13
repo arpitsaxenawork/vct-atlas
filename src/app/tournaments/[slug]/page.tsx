@@ -1,28 +1,39 @@
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
-import { vctService } from '@/services/vctService';
+import { getTournamentBySlug } from '@/lib/data';
 import { TournamentDetailClient } from '@/components/tournament/TournamentDetailClient';
 
-export function generateStaticParams() {
-  return vctService.getTournaments().map((t) => ({ slug: t.slug }));
+async function TournamentLoader({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const data = await getTournamentBySlug(slug);
+  if (!data.tournament) notFound();
+
+  return (
+    <TournamentDetailClient
+      tournament={data.tournament}
+      upstream={data.upstream}
+      downstream={data.downstream}
+      matches={data.matches}
+      teams={data.teams}
+      players={data.players}
+    />
+  );
 }
 
-export default async function TournamentPage({
+export default function TournamentPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const { slug } = await params;
-  const tournament = vctService.getTournamentBySlug(slug);
-  if (!tournament) notFound();
-
-  const upstream = vctService.getUpstreamLinks(tournament.id);
-  const downstream = vctService.getDownstreamLinks(tournament.id);
-
   return (
-    <TournamentDetailClient
-      tournament={tournament}
-      upstream={upstream}
-      downstream={downstream}
-    />
+    <Suspense
+      fallback={
+        <div className="py-10 text-center text-xs text-[var(--text-secondary)]">
+          Loading tournament details...
+        </div>
+      }
+    >
+      <TournamentLoader params={params} />
+    </Suspense>
   );
 }

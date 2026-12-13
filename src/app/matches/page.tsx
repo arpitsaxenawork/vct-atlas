@@ -1,23 +1,37 @@
+import { Suspense } from 'react';
+import { getLiveEcosystem } from '@/lib/data';
 import { MatchTicker } from '@/components/dashboard/MatchTicker';
-import { Swords } from 'lucide-react';
+
+async function MatchesContent() {
+  const eco = await getLiveEcosystem();
+  return (
+    <div className="space-y-4">
+      <div className="border-b border-[var(--border-hairline)] pb-3">
+        <h1 className="text-lg font-bold text-[var(--text-primary)]">Match Center</h1>
+        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+          Live, upcoming, and completed Valorant series from VLR.gg.
+        </p>
+      </div>
+      <MatchTicker
+        matches={eco.matches}
+        tournaments={eco.tournaments}
+        teams={eco.teams}
+        error={eco.error}
+      />
+    </div>
+  );
+}
 
 export default function MatchesIndexPage() {
   return (
-    <div className="space-y-5">
-      <div>
-        <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#FF4655] mb-1">
-          <Swords className="w-3.5 h-3.5" />
-          Match Center
+    <Suspense
+      fallback={
+        <div className="py-10 text-center text-xs text-[var(--text-secondary)]">
+          Loading live matches...
         </div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-100">
-          Live, Upcoming &amp; Completed Matches
-        </h1>
-        <p className="text-sm text-slate-400 mt-1">
-          Filter matches by Territory, Sub-region, Tier, or your personalized My Feed watchlist.
-        </p>
-      </div>
-
-      <MatchTicker />
-    </div>
+      }
+    >
+      <MatchesContent />
+    </Suspense>
   );
 }

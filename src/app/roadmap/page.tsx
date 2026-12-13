@@ -1,25 +1,33 @@
-import { GitFork } from 'lucide-react';
+import { Suspense } from 'react';
+import { getRoadmapGraph } from '@/lib/data';
 import { EcosystemDag } from '@/components/roadmap/EcosystemDag';
+
+async function RoadmapLoader() {
+  const graph = await getRoadmapGraph();
+  return <EcosystemDag tournaments={graph.tournaments} links={graph.links} />;
+}
 
 export default function RoadmapPage() {
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#FF4655] mb-1">
-            <GitFork className="w-3.5 h-3.5" />
-            Directed Acyclic Graph (DAG)
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-100">
-            Path to Champions Austin 2027
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Interactive qualification map connecting Open Qualifiers, Open Play-Ins, Open Playoffs, Kickoffs, Territory Cups, LCQs, Masters, and Champions.
-          </p>
-        </div>
+    <div className="space-y-4">
+      <div className="border-b border-[var(--border-hairline)] pb-3">
+        <h1 className="text-lg font-bold text-[var(--text-primary)]">
+          2027 VCT Qualification Roadmap
+        </h1>
+        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+          Interactive DAG tracing Open Qualifiers → Open Play-Ins → Open Playoffs → Kickoff / Cups → Masters → Champions Austin.
+        </p>
       </div>
 
-      <EcosystemDag />
+      <Suspense
+        fallback={
+          <div className="h-[640px] rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-center text-xs text-[var(--text-secondary)]">
+            Loading qualification graph...
+          </div>
+        }
+      >
+        <RoadmapLoader />
+      </Suspense>
     </div>
   );
 }

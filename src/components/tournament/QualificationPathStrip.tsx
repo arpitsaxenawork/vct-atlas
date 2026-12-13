@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, GitCommitHorizontal, Sparkles } from 'lucide-react';
+import { ArrowRight, GitCommitHorizontal } from 'lucide-react';
 import { Tournament, TournamentLink } from '@/types/vct';
 import { TERRITORY_COLORS, TIER_STYLES } from '@/lib/formatters';
 
@@ -16,42 +16,38 @@ export function QualificationPathStrip({
   currentTournament,
 }: QualificationPathStripProps) {
   return (
-    <section className="rounded-xl bg-[#121620] border border-[#232938] p-4 sm:p-5 space-y-4">
+    <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <GitCommitHorizontal className="w-4 h-4 text-[#FF4655]" />
-          <h2 className="text-sm font-semibold text-slate-100">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
             Qualification Pathway
           </h2>
         </div>
-        <Link
-          href="/roadmap"
-          className="text-xs text-sky-400 hover:text-sky-300 transition-colors"
-        >
-          View in Ecosystem DAG →
+        <Link href="/roadmap" className="text-xs text-[#FF4655] hover:underline">
+          View Ecosystem DAG →
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Upstream ("How teams got here") */}
-        <div className="lg:col-span-4 rounded-lg bg-[#0E121A] border border-[#232938] p-3.5 flex flex-col gap-2.5">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold">
-            Upstream · How Teams Got Here
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <div className="lg:col-span-4 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-3 space-y-2">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)] font-semibold">
+            Upstream · Qualified From
           </div>
           {upstream.length === 0 ? (
-            <div className="text-xs text-slate-500 py-2">
-              Open Registration / Partner Team Invites
+            <div className="text-xs text-[var(--text-secondary)] py-1">
+              Open Registration / Direct Regional Seeding
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {upstream.map(({ link, tournament }) => (
                 <Link
                   key={link.id}
                   href={`/tournaments/${tournament.slug}`}
-                  className="block rounded-md bg-[#121620] border border-[#232938] hover:border-sky-500/50 p-2.5 transition-colors"
+                  className="block rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--text-secondary)] p-2 transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-100">
+                    <span className="text-xs font-semibold text-[var(--text-primary)]">
                       {tournament.shortName}
                     </span>
                     <span
@@ -62,7 +58,7 @@ export function QualificationPathStrip({
                       {tournament.subRegion}
                     </span>
                   </div>
-                  <div className="text-[11px] text-sky-400 mt-1 flex items-center gap-1">
+                  <div className="text-[11px] text-sky-600 dark:text-sky-400 mt-1 flex items-center gap-1">
                     <ArrowRight className="w-3 h-3" />
                     {link.label}
                   </div>
@@ -72,60 +68,49 @@ export function QualificationPathStrip({
           )}
         </div>
 
-        {/* Current Event Node */}
-        <div className="lg:col-span-4 rounded-lg bg-[#161C29] border border-[#FF4655]/45 p-4 flex flex-col justify-center items-center text-center gap-2">
-          <span
-            className={`text-[10px] font-medium px-2 py-0.5 rounded border ${
-              TIER_STYLES[currentTournament.tier]
-            }`}
-          >
+        <div className="lg:col-span-4 rounded bg-[var(--bg-elevated)] border border-[#FF4655]/40 p-3 flex flex-col justify-center items-center text-center gap-1.5">
+          <span className={`text-[10px] font-medium px-2 py-0.5 rounded border ${TIER_STYLES[currentTournament.tier]}`}>
             {currentTournament.tier}
           </span>
-          <div className="text-sm font-bold text-white">
+          <div className="text-sm font-bold text-[var(--text-primary)]">
             {currentTournament.shortName}
           </div>
-          <div className="text-xs text-slate-400">
+          <div className="text-xs text-[var(--text-secondary)] tabular-nums">
             {currentTournament.format} · {currentTournament.participatingTeams.length || 'TBD'} Teams
           </div>
         </div>
 
-        {/* Downstream ("What's at stake") */}
-        <div className="lg:col-span-4 rounded-lg bg-[#0E121A] border border-[#232938] p-3.5 flex flex-col gap-2.5">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-semibold flex items-center gap-1.5">
-            <Sparkles className="w-3 h-3" />
-            Downstream · What&apos;s at Stake
+        <div className="lg:col-span-4 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-3 space-y-2">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)] font-semibold">
+            Downstream · Qualifies To
           </div>
           {downstream.length === 0 ? (
-            <div className="text-xs text-slate-500 py-2">
-              Season Finale — World Championship Title
+            <div className="text-xs text-[var(--text-secondary)] py-1">
+              Regional / International Championship Title
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {downstream.map(({ link, tournament }) => (
                 <Link
                   key={link.id}
                   href={`/tournaments/${tournament.slug}`}
-                  className="block rounded-md bg-[#121620] border border-[#232938] hover:border-[#FF4655]/50 p-2.5 transition-colors"
+                  className="block rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--text-secondary)] p-2 transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-100">
+                    <span className="text-xs font-semibold text-[var(--text-primary)]">
                       {tournament.shortName}
                     </span>
-                    <span
-                      className={`text-[9px] px-1.5 py-0.5 rounded border ${
-                        TIER_STYLES[tournament.tier]
-                      }`}
-                    >
+                    <span className={`text-[9px] px-1.5 py-0.5 rounded border ${TIER_STYLES[tournament.tier]}`}>
                       {tournament.tier}
                     </span>
                   </div>
                   <div
                     className={`text-[11px] mt-1 flex items-center gap-1 ${
                       link.type === 'drop'
-                        ? 'text-amber-400'
+                        ? 'text-amber-600 dark:text-amber-400'
                         : link.type === 'points'
-                        ? 'text-sky-400'
-                        : 'text-emerald-400'
+                        ? 'text-sky-600 dark:text-sky-400'
+                        : 'text-emerald-600 dark:text-emerald-400'
                     }`}
                   >
                     <ArrowRight className="w-3 h-3" />

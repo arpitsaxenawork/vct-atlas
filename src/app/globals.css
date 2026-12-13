@@ -1,65 +1,73 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #0B0E14;
-  --surface: #121620;
-  --surface-elevated: #171C28;
-  --border: #232938;
-  --foreground: #F1F5F9;
-  --muted: #94A3B8;
+  --bg-canvas: #F7F7F5;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F1F2F4;
+  --text-primary: #111318;
+  --text-secondary: #5A606E;
+  --border-hairline: #E4E6EB;
   --accent-crimson: #FF4655;
-  --accent-cyan: #38BDF8;
-  --accent-amber: #FBBF24;
+}
+
+.dark {
+  --bg-canvas: #0D0F12;
+  --bg-surface: #14171D;
+  --bg-elevated: #1B1F27;
+  --text-primary: #F1F3F5;
+  --text-secondary: #8B93A1;
+  --border-hairline: #232730;
+  --accent-crimson: #FF4655;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 html,
 body {
-  background-color: #0B0E14;
-  color: #F1F5F9;
-  color-scheme: dark;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
 }
 
-/* Custom sleek scrollbars */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sleek scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0B0E14;
+  background: var(--bg-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: #232938;
+  background: var(--border-hairline);
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #334155;
-}
 
-/* React Flow Dark Theme Overrides */
+/* React Flow Theme Overrides */
 .react-flow__controls {
-  background: #121620 !important;
-  border: 1px solid #232938 !important;
-  border-radius: 8px !important;
-  overflow: hidden;
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
 }
 .react-flow__controls-button {
-  background: #121620 !important;
-  border-bottom: 1px solid #232938 !important;
-  fill: #94A3B8 !important;
+  background: var(--bg-surface) !important;
+  border-bottom: 1px solid var(--border-hairline) !important;
+  fill: var(--text-secondary) !important;
 }
 .react-flow__controls-button:hover {
-  background: #1B2130 !important;
-  fill: #F1F5F9 !important;
+  background: var(--bg-elevated) !important;
+  fill: var(--text-primary) !important;
 }
 .react-flow__minimap {
-  background: #121620 !important;
-  border: 1px solid #232938 !important;
-  border-radius: 8px !important;
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: 6px !important;
 }

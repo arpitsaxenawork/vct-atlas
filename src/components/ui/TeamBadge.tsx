@@ -11,29 +11,30 @@ export function TeamBadge({ team, fallbackLabel = 'TBD', size = 'md' }: TeamBadg
     size === 'sm'
       ? 'w-5 h-5 text-[9px]'
       : size === 'lg'
-      ? 'w-11 h-11 text-sm'
-      : 'w-7 h-7 text-[10px]';
+      ? 'w-10 h-10 text-xs'
+      : 'w-6 h-6 text-[10px]';
 
-  if (!team) {
+  if (team?.logoUrl) {
     return (
       <div
-        className={`${sizeClasses} rounded bg-[#1A202E] border border-[#2B3347] flex items-center justify-center font-mono font-bold text-slate-500 shrink-0`}
+        className={`${sizeClasses} rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] flex items-center justify-center overflow-hidden shrink-0 p-0.5`}
       >
-        {fallbackLabel.slice(0, 3).toUpperCase()}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={team.logoUrl}
+          alt={team.name}
+          className="w-full h-full object-contain"
+          loading="lazy"
+        />
       </div>
     );
   }
 
   return (
     <div
-      className={`${sizeClasses} rounded flex items-center justify-center font-mono font-extrabold tracking-tight shrink-0 border`}
-      style={{
-        backgroundColor: `${team.color}1F`,
-        borderColor: `${team.color}55`,
-        color: team.color,
-      }}
+      className={`${sizeClasses} rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] flex items-center justify-center font-mono font-bold text-[var(--text-secondary)] shrink-0`}
     >
-      {team.tag.slice(0, 4)}
+      {(team?.tag ?? fallbackLabel).slice(0, 3).toUpperCase()}
     </div>
   );
 }

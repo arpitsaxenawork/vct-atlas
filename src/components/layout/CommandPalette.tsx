@@ -2,10 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, Trophy, Users, User, Swords, Globe2, X } from 'lucide-react';
-import { vctService } from '@/services/vctService';
-import { TERRITORY_SUBREGIONS } from '@/lib/formatters';
-import { Territory } from '@/types/vct';
+import { Search, Trophy, Users, User, Swords, X } from 'lucide-react';
+import { LiveEcosystemPayload } from '@/lib/data/liveVlr';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -14,7 +12,7 @@ interface CommandPaletteProps {
 
 interface PaletteItem {
   key: string;
-  category: 'Tournament' | 'Sub-Region' | 'Team' | 'Player' | 'Match';
+  category: 'Event' | 'Team' | 'Player' | 'Match';
   title: string;
   subtitle: string;
   badge: string;
@@ -24,17 +22,40 @@ interface PaletteItem {
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [liveData, setLiveData] = useState<LiveEcosystemPayload | null>(null);
+  const [fetchError, setFetchError] = useState(false);
   const router = useRouter();
 
+  useEffect(() => {
+    if (!open || liveData) return;
+    let cancelled = false;
+    fetch('/api/live')
+      .then((r) => r.json())
+      .then((d: LiveEcosystemPayload) => {
+        if (!cancelled) setLiveData(d);
+      })
+      .catch(() => {
+        if (!cancelled) setFetchError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, liveData]);
+
+  const loading = open && !liveData && !fetchError;
+
   const items: PaletteItem[] = useMemo(() => {
+    if (!liveData) return [];
     const q = query.trim().toLowerCase();
-    const res = vctService.searchAll(query);
     const list: PaletteItem[] = [];
 
-    for (const t of res.tournaments) {
+    const matchT = liveData.tournaments
+      .filter((t) => !q || t.name.toLowerCase().includes(q) || t.subRegion.toLowerCase().includes(q))
+      .slice(0, 5);
+    for (const t of matchT) {
       list.push({
-        key: `tourney-${t.id}`,
-        category: 'Tournament',
+        key: `t-${t.id}`,
+        category: 'Event',
         title: t.name,
         subtitle: `${t.tier} · ${t.subRegion}`,
         badge: t.territory,
@@ -42,65 +63,58 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       });
     }
 
-    // Sub-regions matching query
-    (Object.entries(TERRITORY_SUBREGIONS) as [Territory, string[]][]).forEach(
-      ([territory, subs]) => {
-        subs.forEach((sr) => {
-          if (!q || sr.toLowerCase().includes(q) || territory.toLowerCase().includes(q)) {
-            if (list.filter((i) => i.category === 'Sub-Region').length < 4) {
-              list.push({
-                key: `sub-${sr}`,
-                category: 'Sub-Region',
-                title: sr,
-                subtitle: `${territory} Territory`,
-                badge: 'Sub-Region',
-                href: `/tournaments?subRegion=${encodeURIComponent(sr)}`,
-              });
-            }
-          }
-        });
-      }
-    );
-
-    for (const team of res.teams) {
+    const matchTeams = liveData.teams
+      .filter((tm) => !q || tm.name.toLowerCase().includes(q) || tm.subRegion.toLowerCase().includes(q))
+      .slice(0, 5);
+    for (const tm of matchTeams) {
       list.push({
-        key: `team-${team.id}`,
+        key: `tm-${tm.id}`,
         category: 'Team',
-        title: team.name,
-        subtitle: `${team.territory} · ${team.subRegion}`,
-        badge: team.tag,
-        href: `/teams/${team.slug}`,
+        title: tm.name,
+        subtitle: `${tm.territory} · Rank #${tm.territoryRank}`,
+        badge: tm.tag,
+        href: `/teams/${tm.slug}`,
       });
     }
 
-    for (const p of res.players) {
-      const team = vctService.getTeamById(p.currentTeamId);
+    const matchPlayers = liveData.players
+      .filter((p) => !q || p.ign.toLowerCase().includes(q) || p.realName.toLowerCase().includes(q))
+      .slice(0, 5);
+    for (const p of matchPlayers) {
       list.push({
-        key: `player-${p.id}`,
+        key: `p-${p.id}`,
         category: 'Player',
         title: p.ign,
-        subtitle: `${p.realName} · ${p.roles.join(', ')}`,
-        badge: team?.tag ?? p.countryCode,
+        subtitle: `${p.realName} · ${p.rating.toFixed(2)} R`,
+        badge: `${p.acs} ACS`,
         href: `/players/${p.slug}`,
       });
     }
 
-    for (const m of res.matches) {
-      const teamA = vctService.getTeamById(m.teamAId);
-      const teamB = vctService.getTeamById(m.teamBId);
-      const tourney = vctService.getTournamentById(m.tournamentId);
+    const teamById = new Map(liveData.teams.map((t) => [t.id, t]));
+    const matchMatches = liveData.matches
+      .filter((m) => {
+        if (!q) return true;
+        const a = teamById.get(m.teamAId)?.name.toLowerCase() ?? '';
+        const b = teamById.get(m.teamBId)?.name.toLowerCase() ?? '';
+        return a.includes(q) || b.includes(q);
+      })
+      .slice(0, 4);
+    for (const m of matchMatches) {
+      const a = teamById.get(m.teamAId)?.name ?? m.teamAId;
+      const b = teamById.get(m.teamBId)?.name ?? m.teamBId;
       list.push({
-        key: `match-${m.id}`,
+        key: `m-${m.id}`,
         category: 'Match',
-        title: `${teamA?.tag ?? 'TBD'} vs ${teamB?.tag ?? 'TBD'}`,
-        subtitle: `${tourney?.shortName ?? ''} · ${m.roundLabel}`,
+        title: `${a} vs ${b}`,
+        subtitle: m.roundLabel,
         badge: m.status.toUpperCase(),
         href: `/matches/${m.id}`,
       });
     }
 
     return list;
-  }, [query]);
+  }, [liveData, query]);
 
   const safeIndex = activeIndex < items.length ? activeIndex : 0;
 
@@ -132,22 +146,14 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
   if (!open) return null;
 
-  const navigate = (href: string) => {
-    onClose();
-    setQuery('');
-    router.push(href);
-  };
-
-  const categoryIcon = (cat: PaletteItem['category']) => {
+  const iconFor = (cat: PaletteItem['category']) => {
     switch (cat) {
-      case 'Tournament':
-        return <Trophy className="w-3.5 h-3.5 text-amber-400" />;
-      case 'Sub-Region':
-        return <Globe2 className="w-3.5 h-3.5 text-sky-400" />;
+      case 'Event':
+        return <Trophy className="w-3.5 h-3.5 text-amber-500" />;
       case 'Team':
-        return <Users className="w-3.5 h-3.5 text-emerald-400" />;
+        return <Users className="w-3.5 h-3.5 text-sky-500" />;
       case 'Player':
-        return <User className="w-3.5 h-3.5 text-purple-400" />;
+        return <User className="w-3.5 h-3.5 text-emerald-500" />;
       case 'Match':
         return <Swords className="w-3.5 h-3.5 text-[#FF4655]" />;
     }
@@ -155,15 +161,15 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/75 backdrop-blur-sm px-4"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] bg-black/50 px-3"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-xl bg-[#121620] border border-[#262E40] shadow-2xl overflow-hidden"
+        className="w-full max-w-xl rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#232938]">
-          <Search className="w-4 h-4 text-slate-400 shrink-0" />
+        <div className="flex items-center gap-2.5 px-3.5 py-2.5 border-b border-[var(--border-hairline)]">
+          <Search className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
           <input
             autoFocus
             value={query}
@@ -171,66 +177,61 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
-            placeholder="Search tournaments, sub-regions, teams, players, or matches..."
-            className="w-full bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            placeholder="Search live events, teams, players, matches..."
+            className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-[#1C2230] text-slate-400 hover:text-slate-200 cursor-pointer"
+            className="p-1 rounded hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto p-2 space-y-1">
-          {items.length === 0 ? (
-            <div className="py-10 text-center text-sm text-slate-500">
-              No results found for &ldquo;{query}&rdquo;
+        <div className="max-h-[55vh] overflow-y-auto p-1.5 space-y-0.5">
+          {loading ? (
+            <div className="py-8 text-center text-xs text-[var(--text-secondary)]">
+              Loading live VLR index...
+            </div>
+          ) : items.length === 0 ? (
+            <div className="py-8 text-center text-xs text-[var(--text-secondary)]">
+              No matching live results.
             </div>
           ) : (
-            items.map((item, idx) => {
-              const isSelected = idx === safeIndex;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  onClick={() => navigate(item.href)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'bg-[#1C2436] border border-[#2E3A54]'
-                      : 'hover:bg-[#171D2B] border border-transparent'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-7 h-7 rounded-md bg-[#0E121A] border border-[#232938] flex items-center justify-center shrink-0">
-                      {categoryIcon(item.category)}
+            items.map((item, idx) => (
+              <button
+                key={item.key}
+                type="button"
+                onMouseEnter={() => setActiveIndex(idx)}
+                onClick={() => {
+                  onClose();
+                  setQuery('');
+                  router.push(item.href);
+                }}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded text-left transition-colors cursor-pointer ${
+                  idx === safeIndex
+                    ? 'bg-[var(--bg-elevated)] border border-[var(--border-hairline)]'
+                    : 'border border-transparent hover:bg-[var(--bg-elevated)]'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {iconFor(item.category)}
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                      {item.title}
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium text-slate-100 truncate">
-                        {item.title}
-                      </div>
-                      <div className="text-xs text-slate-400 truncate">{item.subtitle}</div>
+                    <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                      {item.subtitle}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 ml-2">
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#0E121A] border border-[#232938] text-slate-400">
-                      {item.category}
-                    </span>
-                    <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-[#161C29] text-slate-200 border border-[#2A3347]">
-                      {item.badge}
-                    </span>
-                  </div>
-                </button>
-              );
-            })
+                </div>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--text-secondary)] shrink-0 ml-2">
+                  {item.badge}
+                </span>
+              </button>
+            ))
           )}
-        </div>
-
-        <div className="px-4 py-2 border-t border-[#232938] bg-[#0E121A] flex items-center justify-between text-[11px] text-slate-500">
-          <span>↑↓ Navigate · Enter to open</span>
-          <span className="font-mono">ESC to close</span>
         </div>
       </div>
     </div>

@@ -2,64 +2,52 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Radio, Star, ArrowUpRight, Filter } from 'lucide-react';
-import { vctService } from '@/services/vctService';
+import { Radio, Star, ArrowUpRight, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useAtlasStore } from '@/store/useAtlasStore';
 import {
   formatDateInTz,
   STATUS_STYLES,
   TERRITORY_COLORS,
-  TERRITORY_SUBREGIONS,
   TIER_ORDER,
 } from '@/lib/formatters';
-import { CompetitiveTier, Territory, TournamentStatus } from '@/types/vct';
+import { CompetitiveTier, Match, Team, Territory, Tournament, TournamentStatus } from '@/types/vct';
 import { TeamBadge } from '@/components/ui/TeamBadge';
 import { SpoilerMask } from '@/components/layout/SpoilerMask';
 
-export function MatchTicker() {
+interface MatchTickerProps {
+  matches: Match[];
+  tournaments: Tournament[];
+  teams: Team[];
+  error?: string;
+}
+
+export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerProps) {
   const [territory, setTerritory] = useState<Territory | 'All'>('All');
-  const [subRegion, setSubRegion] = useState<string>('All');
   const [tier, setTier] = useState<CompetitiveTier | 'All'>('All');
   const [status, setStatus] = useState<TournamentStatus | 'All'>('All');
   const [myFeedOnly, setMyFeedOnly] = useState(false);
 
   const timezone = useAtlasStore((s) => s.timezone);
   const favoriteTeamIds = useAtlasStore((s) => s.favoriteTeamIds);
-  const favoritePlayerIds = useAtlasStore((s) => s.favoritePlayerIds);
   const favoriteSubRegions = useAtlasStore((s) => s.favoriteSubRegions);
 
-  const favoritePlayerTeamIds = useMemo(() => {
-    return new Set(
-      favoritePlayerIds
-        .map((pid) => vctService.getPlayerById(pid)?.currentTeamId)
-        .filter((tid): tid is string => Boolean(tid))
-    );
-  }, [favoritePlayerIds]);
-
-  const subRegionOptions = useMemo(() => {
-    if (territory === 'All') {
-      return Object.values(TERRITORY_SUBREGIONS).flat();
-    }
-    return TERRITORY_SUBREGIONS[territory];
-  }, [territory]);
+  const tournamentById = useMemo(
+    () => new Map(tournaments.map((t) => [t.id, t])),
+    [tournaments]
+  );
+  const teamById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
 
   const filteredMatches = useMemo(() => {
-    const all = vctService.getMatches();
-    return all
+    return matches
       .filter((m) => {
-        const tourney = vctService.getTournamentById(m.tournamentId);
-        if (!tourney) return false;
-        if (territory !== 'All' && tourney.territory !== territory) return false;
-        if (subRegion !== 'All' && tourney.subRegion !== subRegion) return false;
-        if (tier !== 'All' && tourney.tier !== tier) return false;
+        const tourney = tournamentById.get(m.tournamentId);
+        if (territory !== 'All' && tourney?.territory !== territory) return false;
+        if (tier !== 'All' && tourney?.tier !== tier) return false;
         if (status !== 'All' && m.status !== status) return false;
         if (myFeedOnly) {
           const teamMatch =
-            favoriteTeamIds.includes(m.teamAId) ||
-            favoriteTeamIds.includes(m.teamBId) ||
-            favoritePlayerTeamIds.has(m.teamAId) ||
-            favoritePlayerTeamIds.has(m.teamBId);
-          const subMatch = favoriteSubRegions.includes(tourney.subRegion);
+            favoriteTeamIds.includes(m.teamAId) || favoriteTeamIds.includes(m.teamBId);
+          const subMatch = tourney ? favoriteSubRegions.includes(tourney.subRegion) : false;
           if (!teamMatch && !subMatch) return false;
         }
         return true;
@@ -69,106 +57,107 @@ export function MatchTicker() {
         return rank[a.status] - rank[b.status];
       });
   }, [
+    matches,
+    tournamentById,
     territory,
-    subRegion,
     tier,
     status,
     myFeedOnly,
     favoriteTeamIds,
-    favoritePlayerTeamIds,
     favoriteSubRegions,
   ]);
 
+  if (error) {
+    return (
+      <section className="rounded border border-rose-300 dark:border-rose-500/30 bg-[var(--bg-surface)] p-5 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0" />
+          <div>
+            <div className="text-sm font-semibold text-[var(--text-primary)]">
+              Live Match Feed Unavailable
+            </div>
+            <div className="text-xs text-[var(--text-secondary)]">{error}</div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-primary)] cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" /> Retry
+        </button>
+      </section>
+    );
+  }
+
   return (
-    <section className="rounded-xl bg-[#121620] border border-[#232938] overflow-hidden">
-      {/* Header & Filters */}
-      <div className="px-4 sm:px-5 py-3.5 border-b border-[#232938] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-2 h-2 rounded-full bg-[#FF4655] animate-pulse" />
-          <h2 className="text-sm font-semibold tracking-tight text-slate-100">
-            Live &amp; Upcoming Match Ticker
+    <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+      {/* Compact Header & Filter Strip */}
+      <div className="px-3.5 py-2.5 border-b border-[var(--border-hairline)] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-[#FF4655]" />
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            Matches
           </h2>
-          <span className="text-xs font-mono text-slate-500">
+          <span className="text-xs font-mono tabular-nums text-[var(--text-secondary)]">
             ({filteredMatches.length})
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* My Feed Toggle */}
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setMyFeedOnly((p) => !p)}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 h-7 rounded border text-xs font-medium transition-colors cursor-pointer ${
               myFeedOnly
-                ? 'bg-[#FF4655]/15 border-[#FF4655]/40 text-[#FF4655]'
-                : 'bg-[#0B0E14] border-[#232938] text-slate-400 hover:text-slate-200'
+                ? 'bg-[#FF4655]/10 border-[#FF4655]/40 text-[#FF4655]'
+                : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <Star className={`w-3.5 h-3.5 ${myFeedOnly ? 'fill-[#FF4655]' : ''}`} />
+            <Star className={`w-3 h-3 ${myFeedOnly ? 'fill-[#FF4655]' : ''}`} />
             My Feed
           </button>
 
-          {/* Status Pills */}
-          <div className="flex items-center rounded-lg bg-[#0B0E14] border border-[#232938] p-0.5 text-xs">
+          <div className="flex items-center rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-0.5 text-xs">
             {(['All', 'live', 'upcoming', 'completed'] as const).map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setStatus(s)}
-                className={`px-2 py-1 rounded-md capitalize transition-colors cursor-pointer ${
+                className={`px-2 py-0.5 rounded capitalize transition-colors cursor-pointer ${
                   status === s
-                    ? 'bg-[#1A2130] text-slate-100 font-medium'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {s}
+                {s === 'completed' ? 'Results' : s}
               </button>
             ))}
           </div>
 
-          {/* Territory Filter */}
-          <div className="flex items-center gap-1 bg-[#0B0E14] border border-[#232938] rounded-lg px-2 py-1">
-            <Filter className="w-3 h-3 text-slate-500" />
-            <select
-              value={territory}
-              onChange={(e) => {
-                setTerritory(e.target.value as Territory | 'All');
-                setSubRegion('All');
-              }}
-              className="bg-transparent text-xs text-slate-200 focus:outline-none cursor-pointer"
-            >
-              <option value="All" className="bg-[#121620]">All Territories</option>
-              <option value="Americas" className="bg-[#121620]">Americas</option>
-              <option value="EMEA" className="bg-[#121620]">EMEA</option>
-              <option value="Pacific" className="bg-[#121620]">Pacific</option>
-              <option value="China" className="bg-[#121620]">China</option>
-              <option value="Global" className="bg-[#121620]">Global</option>
-            </select>
-          </div>
-
-          {/* Sub-region Filter */}
           <select
-            value={subRegion}
-            onChange={(e) => setSubRegion(e.target.value)}
-            className="bg-[#0B0E14] border border-[#232938] rounded-lg px-2 py-1 text-xs text-slate-200 focus:outline-none cursor-pointer"
+            value={territory}
+            onChange={(e) => setTerritory(e.target.value as Territory | 'All')}
+            aria-label="Filter by territory"
+            className="h-7 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded px-2 text-xs text-[var(--text-primary)] focus:outline-none cursor-pointer"
           >
-            <option value="All" className="bg-[#121620]">All Sub-regions</option>
-            {subRegionOptions.map((sr) => (
-              <option key={sr} value={sr} className="bg-[#121620]">
-                {sr}
-              </option>
-            ))}
+            <option value="All">All Regions</option>
+            <option value="Americas">Americas</option>
+            <option value="EMEA">EMEA</option>
+            <option value="Pacific">Pacific</option>
+            <option value="China">China</option>
+            <option value="Global">Global</option>
           </select>
 
-          {/* Tier Filter */}
           <select
             value={tier}
             onChange={(e) => setTier(e.target.value as CompetitiveTier | 'All')}
-            className="bg-[#0B0E14] border border-[#232938] rounded-lg px-2 py-1 text-xs text-slate-200 focus:outline-none cursor-pointer"
+            aria-label="Filter by tier"
+            className="h-7 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded px-2 text-xs text-[var(--text-primary)] focus:outline-none cursor-pointer"
           >
-            <option value="All" className="bg-[#121620]">All Tiers</option>
+            <option value="All">All Tiers</option>
             {TIER_ORDER.map((t) => (
-              <option key={t} value={t} className="bg-[#121620]">
+              <option key={t} value={t}>
                 {t}
               </option>
             ))}
@@ -176,26 +165,25 @@ export function MatchTicker() {
         </div>
       </div>
 
-      {/* Match Cards Grid */}
+      {/* Dense Match Grid */}
       {filteredMatches.length === 0 ? (
-        <div className="py-10 text-center text-sm text-slate-500">
-          No matches match your current filters.
+        <div className="py-8 text-center text-xs text-[var(--text-secondary)]">
+          No matches found for current filters.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 divide-y md:divide-y-0 md:gap-px bg-[#232938]">
-          {filteredMatches.map((m) => {
-            const teamA = vctService.getTeamById(m.teamAId);
-            const teamB = vctService.getTeamById(m.teamBId);
-            const tourney = vctService.getTournamentById(m.tournamentId);
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 divide-y sm:divide-y-0 sm:gap-px bg-[var(--border-hairline)]">
+          {filteredMatches.slice(0, 16).map((m) => {
+            const teamA = teamById.get(m.teamAId);
+            const teamB = teamById.get(m.teamBId);
+            const tourney = tournamentById.get(m.tournamentId);
             const statusMeta = STATUS_STYLES[m.status];
 
             return (
               <Link
                 key={m.id}
                 href={`/matches/${m.id}`}
-                className="group bg-[#121620] hover:bg-[#161B28] p-4 flex flex-col justify-between gap-3 transition-colors"
+                className="group bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] p-3 flex flex-col justify-between gap-2.5 transition-colors"
               >
-                {/* Top row: Tournament + Status */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     {tourney && (
@@ -205,8 +193,8 @@ export function MatchTicker() {
                         }`}
                       />
                     )}
-                    <span className="text-[11px] text-slate-400 truncate">
-                      {tourney?.shortName} · {m.roundLabel}
+                    <span className="text-[11px] text-[var(--text-secondary)] truncate">
+                      {tourney?.shortName ?? 'Valorant'}
                     </span>
                   </div>
                   <span
@@ -217,21 +205,20 @@ export function MatchTicker() {
                   </span>
                 </div>
 
-                {/* Teams & Score */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <TeamBadge team={teamA} size="sm" />
-                      <span className="text-sm font-semibold text-slate-100 truncate">
-                        {teamA?.name ?? 'TBD'}
+                      <TeamBadge team={teamA} fallbackLabel={m.teamAId} size="sm" />
+                      <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                        {teamA?.name ?? m.teamAId}
                       </span>
                     </div>
                     <SpoilerMask spoilerKey={`match-${m.id}-a`} placeholder="-">
                       <span
-                        className={`font-mono text-sm font-bold ${
+                        className={`font-mono tabular-nums text-xs font-bold ${
                           m.status === 'completed' && m.scoreA > m.scoreB
-                            ? 'text-emerald-400'
-                            : 'text-slate-200'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-[var(--text-primary)]'
                         }`}
                       >
                         {m.status === 'upcoming' ? '-' : m.scoreA}
@@ -239,19 +226,19 @@ export function MatchTicker() {
                     </SpoilerMask>
                   </div>
 
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <TeamBadge team={teamB} size="sm" />
-                      <span className="text-sm font-semibold text-slate-100 truncate">
-                        {teamB?.name ?? 'TBD'}
+                      <TeamBadge team={teamB} fallbackLabel={m.teamBId} size="sm" />
+                      <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                        {teamB?.name ?? m.teamBId}
                       </span>
                     </div>
                     <SpoilerMask spoilerKey={`match-${m.id}-b`} placeholder="-">
                       <span
-                        className={`font-mono text-sm font-bold ${
+                        className={`font-mono tabular-nums text-xs font-bold ${
                           m.status === 'completed' && m.scoreB > m.scoreA
-                            ? 'text-emerald-400'
-                            : 'text-slate-200'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-[var(--text-primary)]'
                         }`}
                       >
                         {m.status === 'upcoming' ? '-' : m.scoreB}
@@ -260,11 +247,10 @@ export function MatchTicker() {
                   </div>
                 </div>
 
-                {/* Bottom row: Time & Bo */}
-                <div className="flex items-center justify-between pt-2 border-t border-[#1D2332] text-[11px] text-slate-500">
-                  <span>{formatDateInTz(m.scheduledAt, timezone)}</span>
-                  <span className="flex items-center gap-1 font-mono text-slate-400 group-hover:text-slate-200">
-                    Bo{m.bestOf}
+                <div className="flex items-center justify-between pt-2 border-t border-[var(--border-hairline)] text-[11px] text-[var(--text-secondary)] tabular-nums">
+                  <span className="truncate">{m.roundLabel}</span>
+                  <span className="flex items-center gap-1 font-mono shrink-0">
+                    {m.status === 'upcoming' ? formatDateInTz(m.scheduledAt, timezone) : `Bo${m.bestOf}`}
                     <ArrowUpRight className="w-3 h-3" />
                   </span>
                 </div>

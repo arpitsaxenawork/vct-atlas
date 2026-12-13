@@ -59,34 +59,34 @@ export const TERRITORY_COLORS: Record<
   { badge: string; dot: string; border: string; hex: string }
 > = {
   Americas: {
-    badge: 'bg-orange-500/10 text-orange-400 border-orange-500/30',
-    dot: 'bg-orange-400',
-    border: 'border-orange-500/40',
-    hex: '#FB923C',
+    badge: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-500/10 dark:text-orange-400 dark:border-orange-500/30',
+    dot: 'bg-orange-500',
+    border: 'border-orange-300 dark:border-orange-500/40',
+    hex: '#EA580C',
   },
   EMEA: {
-    badge: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-    dot: 'bg-emerald-400',
-    border: 'border-emerald-500/40',
-    hex: '#34D399',
+    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30',
+    dot: 'bg-emerald-500',
+    border: 'border-emerald-300 dark:border-emerald-500/40',
+    hex: '#059669',
   },
   Pacific: {
-    badge: 'bg-sky-500/10 text-sky-400 border-sky-500/30',
-    dot: 'bg-sky-400',
-    border: 'border-sky-500/40',
-    hex: '#38BDF8',
+    badge: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-400 dark:border-sky-500/30',
+    dot: 'bg-sky-500',
+    border: 'border-sky-300 dark:border-sky-500/40',
+    hex: '#0284C7',
   },
   China: {
-    badge: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
-    dot: 'bg-rose-400',
-    border: 'border-rose-500/40',
-    hex: '#FB7185',
+    badge: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/30',
+    dot: 'bg-rose-500',
+    border: 'border-rose-300 dark:border-rose-500/40',
+    hex: '#E11D48',
   },
   Global: {
-    badge: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
-    dot: 'bg-amber-400',
-    border: 'border-amber-500/40',
-    hex: '#FBBF24',
+    badge: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30',
+    dot: 'bg-amber-500',
+    border: 'border-amber-300 dark:border-amber-500/40',
+    hex: '#D97706',
   },
 };
 
@@ -101,27 +101,27 @@ export const TIER_ORDER: CompetitiveTier[] = [
 ];
 
 export const TIER_STYLES: Record<CompetitiveTier, string> = {
-  'Open Qualifiers': 'bg-slate-800/80 text-slate-300 border-slate-700',
-  'VCT Open Play-Ins': 'bg-cyan-950/70 text-cyan-300 border-cyan-800/60',
-  'VCT Open Playoffs': 'bg-indigo-950/70 text-indigo-300 border-indigo-800/60',
-  'Last Chance Qualifiers': 'bg-purple-950/70 text-purple-300 border-purple-800/60',
-  'Kickoff & Territory Cups': 'bg-blue-950/70 text-blue-300 border-blue-700/60',
-  Masters: 'bg-amber-950/70 text-amber-300 border-amber-600/50',
-  Champions: 'bg-[#FF4655]/15 text-[#FF4655] border-[#FF4655]/40',
+  'Open Qualifiers': 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-hairline)]',
+  'VCT Open Play-Ins': 'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800/60',
+  'VCT Open Playoffs': 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/60',
+  'Last Chance Qualifiers': 'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800/60',
+  'Kickoff & Territory Cups': 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-700/60',
+  Masters: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-600/50',
+  Champions: 'bg-[#FF4655]/10 text-[#D92D3B] dark:text-[#FF4655] border-[#FF4655]/30',
 };
 
 export const STATUS_STYLES: Record<TournamentStatus, { label: string; className: string }> = {
   live: {
     label: 'LIVE',
-    className: 'bg-[#FF4655]/15 text-[#FF4655] border-[#FF4655]/40',
+    className: 'bg-[#FF4655]/10 text-[#D92D3B] dark:text-[#FF4655] border-[#FF4655]/35',
   },
   upcoming: {
     label: 'UPCOMING',
-    className: 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30',
+    className: 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-hairline)]',
   },
   completed: {
-    label: 'COMPLETED',
-    className: 'bg-slate-800/80 text-slate-400 border-slate-700/80',
+    label: 'FINAL',
+    className: 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-hairline)]',
   },
 };
 

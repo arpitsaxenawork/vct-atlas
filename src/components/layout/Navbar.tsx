@@ -3,17 +3,20 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTheme } from 'next-themes';
 import {
+  Award,
   Compass,
   Eye,
   EyeOff,
   GitFork,
   Globe,
   Menu,
+  Moon,
   Search,
+  Sun,
   Swords,
   Trophy,
-  Award,
   X,
 } from 'lucide-react';
 import { useAtlasStore } from '@/store/useAtlasStore';
@@ -21,17 +24,23 @@ import { SupportedTimezone, TIMEZONE_OPTIONS } from '@/lib/formatters';
 import { CommandPalette } from './CommandPalette';
 
 const NAV_LINKS = [
-  { href: '/', label: 'Hub', icon: Compass },
-  { href: '/roadmap', label: 'Roadmap', icon: GitFork },
-  { href: '/tournaments', label: 'Tournaments', icon: Trophy },
-  { href: '/matches', label: 'Matches', icon: Swords },
-  { href: '/standings', label: 'Standings', icon: Award },
+  { href: '/', label: 'Matches', icon: Compass },
+  { href: '/tournaments', label: 'Events', icon: Trophy },
+  { href: '/roadmap', label: 'Circuit DAG', icon: GitFork },
+  { href: '/standings', label: 'Rankings', icon: Award },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const { resolvedTheme, setTheme } = useTheme();
+  const isClient = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   const detectedTz = useSyncExternalStore(
     () => () => {},
@@ -64,22 +73,17 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#232938] bg-[#0B0E14]/90 backdrop-blur-md">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+        <div className="max-w-[1380px] mx-auto px-3 sm:px-6 h-12 flex items-center justify-between gap-3">
           {/* Brand + Nav */}
-          <div className="flex items-center gap-5">
-            <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-              <div className="w-7 h-7 rounded-md bg-[#FF4655] flex items-center justify-center font-mono font-black text-xs text-white shadow-[0_0_15px_rgba(255,70,85,0.35)]">
+          <div className="flex items-center gap-5 min-w-0">
+            <Link href="/" className="flex items-center gap-2 shrink-0">
+              <div className="w-6 h-6 rounded bg-[#FF4655] flex items-center justify-center font-mono font-bold text-[11px] text-white">
                 VA
               </div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-bold tracking-tight text-slate-100 text-sm sm:text-base">
-                  VCT Atlas
-                </span>
-                <span className="hidden lg:inline-block text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#161B26] text-slate-400 border border-[#232938]">
-                  2027 Circuit
-                </span>
-              </div>
+              <span className="font-bold tracking-tight text-[var(--text-primary)] text-sm">
+                VCT Atlas
+              </span>
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">
@@ -87,16 +91,16 @@ export function Navbar() {
                 const Icon = item.icon;
                 const active =
                   item.href === '/'
-                    ? pathname === '/'
+                    ? pathname === '/' || pathname.startsWith('/matches')
                     : pathname.startsWith(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium transition-colors ${
                       active
-                        ? 'bg-[#171D2B] text-slate-100 border border-[#2A3347]'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-[#131823]'
+                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-hairline)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#FF4655]' : ''}`} />
@@ -104,68 +108,90 @@ export function Navbar() {
                   </Link>
                 );
               })}
+              <Link
+                href="/matches"
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium transition-colors ${
+                  pathname === '/matches'
+                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-hairline)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <Swords className="w-3.5 h-3.5" />
+                Ticker
+              </Link>
             </nav>
           </div>
 
-          {/* Right Utilities */}
-          <div className="flex items-center gap-2">
-            {/* Search Trigger */}
+          {/* Right Controls */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#121620] border border-[#232938] hover:border-[#333D54] text-xs text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+              aria-label="Search"
+              className="flex items-center gap-2 px-2.5 h-8 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               <Search className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Search...</span>
-              <kbd className="hidden lg:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-[#0B0E14] border border-[#232938] rounded text-slate-500">
-                Ctrl K
+              <span className="hidden sm:inline">Search</span>
+              <kbd className="hidden lg:inline-block px-1 py-0.5 text-[10px] font-mono bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded">
+                ⌘K
               </kbd>
             </button>
 
-            {/* Spoiler-Free Toggle */}
             <button
               type="button"
               onClick={toggleSpoilerFreeMode}
               title="Toggle Spoiler-Free Mode"
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+              className={`flex items-center gap-1.5 px-2.5 h-8 rounded border text-xs font-medium transition-colors cursor-pointer ${
                 spoilerFreeMode
-                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                  : 'bg-[#121620] border-[#232938] text-slate-400 hover:text-slate-200'
+                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
+                  : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              {spoilerFreeMode ? (
-                <EyeOff className="w-3.5 h-3.5" />
-              ) : (
-                <Eye className="w-3.5 h-3.5" />
-              )}
+              {spoilerFreeMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               <span className="hidden sm:inline">
-                {spoilerFreeMode ? 'Spoilers Hidden' : 'Spoiler-Free'}
+                {spoilerFreeMode ? 'Spoilers Off' : 'Spoiler-Free'}
               </span>
             </button>
 
-            {/* Timezone Switcher */}
-            <div className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg bg-[#121620] border border-[#232938]">
-              <Globe className="w-3.5 h-3.5 text-slate-400" />
+            {/* Light / Dark Mode Switch */}
+            <button
+              type="button"
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              aria-label="Toggle Light/Dark Mode"
+              title="Switch Light / Dark Mode"
+              className="flex items-center justify-center w-8 h-8 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              {isClient && resolvedTheme === 'dark' ? (
+                <Sun className="w-3.5 h-3.5" />
+              ) : (
+                <Moon className="w-3.5 h-3.5" />
+              )}
+            </button>
+
+            <div className="hidden sm:flex items-center gap-1 px-2 h-8 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
+              <Globe className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
               <select
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value as SupportedTimezone)}
                 aria-label="Timezone"
-                title={`Active timezone: ${timezone === 'AUTO' ? detectedTz : timezone}`}
-                className="bg-transparent text-xs text-slate-200 focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs text-[var(--text-primary)] focus:outline-none cursor-pointer"
               >
                 {TIMEZONE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value} className="bg-[#121620] text-slate-100">
-                    {opt.value === 'AUTO' ? `Auto (${detectedTz})` : opt.value}
+                  <option
+                    key={opt.value}
+                    value={opt.value}
+                    className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                  >
+                    {opt.value === 'AUTO' ? detectedTz : opt.value}
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* Mobile Menu Button */}
             <button
               type="button"
               onClick={() => setMobileOpen((p) => !p)}
-              className="md:hidden p-1.5 rounded-lg bg-[#121620] border border-[#232938] text-slate-300"
+              className="md:hidden flex items-center justify-center w-9 h-9 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-primary)]"
               aria-label="Toggle Menu"
             >
               {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -173,9 +199,9 @@ export function Navbar() {
           </div>
         </div>
 
-        {/* Mobile Nav Drawer */}
+        {/* Mobile Drawer */}
         {mobileOpen && (
-          <div className="md:hidden border-t border-[#232938] bg-[#0F131C] px-4 py-3 space-y-2">
+          <div className="md:hidden border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-3 space-y-1">
             {NAV_LINKS.map((item) => {
               const Icon = item.icon;
               const active =
@@ -187,10 +213,10 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium ${
+                  className={`flex items-center gap-2.5 px-3 min-h-[44px] rounded text-sm font-medium ${
                     active
-                      ? 'bg-[#171D2B] text-slate-100 border border-[#2A3347]'
-                      : 'text-slate-400'
+                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-hairline)]'
+                      : 'text-[var(--text-secondary)]'
                   }`}
                 >
                   <Icon className={`w-4 h-4 ${active ? 'text-[#FF4655]' : ''}`} />
@@ -198,12 +224,12 @@ export function Navbar() {
                 </Link>
               );
             })}
-            <div className="pt-2 border-t border-[#232938] flex items-center justify-between text-xs text-slate-400">
+            <div className="pt-2 mt-2 border-t border-[var(--border-hairline)] flex items-center justify-between px-1 min-h-[44px] text-xs text-[var(--text-secondary)]">
               <span>Timezone</span>
               <select
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value as SupportedTimezone)}
-                className="bg-[#121620] border border-[#232938] rounded px-2 py-1 text-slate-200"
+                className="bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded px-2.5 py-1.5 text-[var(--text-primary)]"
               >
                 {TIMEZONE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>

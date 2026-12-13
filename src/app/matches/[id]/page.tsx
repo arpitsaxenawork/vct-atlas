@@ -1,32 +1,39 @@
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
-import { vctService } from '@/services/vctService';
+import { getMatchById } from '@/lib/data';
 import { MatchDetailClient } from '@/components/match/MatchDetailClient';
 
-export function generateStaticParams() {
-  return vctService.getMatches().map((m) => ({ id: m.id }));
+async function MatchLoader({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const data = await getMatchById(id);
+  if (!data.match) notFound();
+
+  return (
+    <MatchDetailClient
+      match={data.match}
+      tournament={data.tournament}
+      teamA={data.teamA}
+      teamB={data.teamB}
+      h2hMatches={data.h2hMatches}
+      players={data.players}
+    />
+  );
 }
 
-export default async function MatchPage({
+export default function MatchPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const match = vctService.getMatchById(id);
-  if (!match) notFound();
-
-  const tournament = vctService.getTournamentById(match.tournamentId);
-  const teamA = vctService.getTeamById(match.teamAId);
-  const teamB = vctService.getTeamById(match.teamBId);
-  const h2hMatches = vctService.getHeadToHeadMatches(match.teamAId, match.teamBId);
-
   return (
-    <MatchDetailClient
-      match={match}
-      tournament={tournament}
-      teamA={teamA}
-      teamB={teamB}
-      h2hMatches={h2hMatches}
-    />
+    <Suspense
+      fallback={
+        <div className="py-10 text-center text-xs text-[var(--text-secondary)]">
+          Loading match details...
+        </div>
+      }
+    >
+      <MatchLoader params={params} />
+    </Suspense>
   );
 }

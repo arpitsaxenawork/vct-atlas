@@ -1,28 +1,38 @@
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
-import { vctService } from '@/services/vctService';
+import { getPlayerBySlug } from '@/lib/data';
 import { PlayerDetailClient } from '@/components/player/PlayerDetailClient';
 
-export function generateStaticParams() {
-  return vctService.getPlayers().map((p) => ({ slug: p.slug }));
+async function PlayerLoader({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const data = await getPlayerBySlug(slug);
+  if (!data.player) notFound();
+
+  return (
+    <PlayerDetailClient
+      player={data.player}
+      team={data.team}
+      recentMatches={data.recentMatches}
+      tournaments={data.tournaments}
+      teams={data.teams}
+    />
+  );
 }
 
-export default async function PlayerPage({
+export default function PlayerPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const { slug } = await params;
-  const player = vctService.getPlayerBySlug(slug);
-  if (!player) notFound();
-
-  const team = vctService.getTeamById(player.currentTeamId);
-  const recentMatches = vctService.getMatchesByTeam(player.currentTeamId);
-
   return (
-    <PlayerDetailClient
-      player={player}
-      team={team}
-      recentMatches={recentMatches}
-    />
+    <Suspense
+      fallback={
+        <div className="py-10 text-center text-xs text-[var(--text-secondary)]">
+          Loading player profile...
+        </div>
+      }
+    >
+      <PlayerLoader params={params} />
+    </Suspense>
   );
 }

@@ -166,6 +166,7 @@ export interface Team {
   slug: string;
   name: string;
   tag: string;
+  logoUrl?: string;
   color: string;
   territory: Territory;
   subRegion: SubRegion;

@@ -14,7 +14,7 @@ interface SpoilerMaskProps {
 export function SpoilerMask({
   spoilerKey,
   children,
-  placeholder = '•••',
+  placeholder = '••',
   className = '',
 }: SpoilerMaskProps) {
   const spoilerFreeMode = useAtlasStore((s) => s.spoilerFreeMode);
@@ -33,10 +33,10 @@ export function SpoilerMask({
         e.stopPropagation();
         revealSpoiler(spoilerKey);
       }}
-      title="Spoiler-Free Mode active — click to reveal"
-      className={`inline-flex items-center gap-1 rounded bg-[#1B2232] px-2 py-0.5 text-xs font-mono text-slate-400 border border-[#2A3347] hover:border-slate-500 hover:text-slate-200 transition-colors cursor-pointer select-none ${className}`}
+      title="Spoiler-Free Mode — click to reveal"
+      className={`inline-flex items-center gap-1 rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-xs font-mono tabular-nums text-[var(--text-secondary)] border border-[var(--border-hairline)] hover:text-[var(--text-primary)] cursor-pointer select-none ${className}`}
     >
-      <Eye className="w-3 h-3 text-slate-500" />
+      <Eye className="w-3 h-3" />
       <span className="blur-[2px] hover:blur-none transition-all">{placeholder}</span>
     </button>
   );
