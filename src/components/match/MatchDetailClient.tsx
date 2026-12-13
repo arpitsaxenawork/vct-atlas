@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ChevronRight, ExternalLink, Flame, Radio, Shield, Swords, Video } from 'lucide-react';
 import { Match, Player, PlayerMatchStatLine, Team, Tournament } from '@/types/vct';
 import { useAtlasStore } from '@/store/useAtlasStore';
-import { formatDateInTz, STATUS_STYLES } from '@/lib/formatters';
+import { formatDateInTz, STATUS_STYLES, useIsClient } from '@/lib/formatters';
 import { TeamBadge } from '@/components/ui/TeamBadge';
 import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { AgentIcon } from '@/components/ui/AgentIcon';
@@ -31,6 +31,7 @@ export function MatchDetailClient({
   const [selectedMapIdx, setSelectedMapIdx] = useState<number | 'overall'>(
     match.maps.length > 0 ? 0 : 'overall'
   );
+  const isClient = useIsClient();
   const timezone = useAtlasStore((s) => s.timezone);
   const statusMeta = STATUS_STYLES[match.status];
 
@@ -185,7 +186,7 @@ export function MatchDetailClient({
               {statusMeta.label}
             </span>
             <span className="text-[var(--text-secondary)]">
-              {formatDateInTz(match.scheduledAt, timezone)} · Best of {match.bestOf}
+              {formatDateInTz(match.scheduledAt, timezone, undefined, isClient)} · Best of {match.bestOf}
             </span>
           </div>
 

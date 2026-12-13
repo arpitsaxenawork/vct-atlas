@@ -179,6 +179,9 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
       euRankRes,
       apRankRes,
       cnRankRes,
+      krRankRes,
+      jpRankRes,
+      brRankRes,
       naStatsRes,
       euStatsRes,
       apStatsRes,
@@ -190,6 +193,9 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
       fetchJson<{ data?: VlrRankingRow[] }>(`${VLR_BASE}/rankings?region=eu`, 300),
       fetchJson<{ data?: VlrRankingRow[] }>(`${VLR_BASE}/rankings?region=ap`, 300),
       fetchJson<{ data?: VlrRankingRow[] }>(`${VLR_BASE}/rankings?region=cn`, 300),
+      fetchJson<{ data?: VlrRankingRow[] }>(`${VLR_BASE}/rankings?region=kr`, 300),
+      fetchJson<{ data?: VlrRankingRow[] }>(`${VLR_BASE}/rankings?region=jp`, 300),
+      fetchJson<{ data?: VlrRankingRow[] }>(`${VLR_BASE}/rankings?region=br`, 300),
       fetchJson<{ data?: { segments?: VlrStatRow[] } }>(`${VLR_BASE}/stats?region=na&timespan=30`, 300),
       fetchJson<{ data?: { segments?: VlrStatRow[] } }>(`${VLR_BASE}/stats?region=eu&timespan=30`, 300),
       fetchJson<{ data?: { segments?: VlrStatRow[] } }>(`${VLR_BASE}/stats?region=ap&timespan=30`, 300),
@@ -200,17 +206,24 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
     const tournamentMap = new Map<string, Tournament>();
     const matches: Match[] = [];
 
-    // 1. Build real Teams from regional rankings
+    // 1. Build real Teams & full logo lookup from ALL regional rankings
     const regionPairs: [string, VlrRankingRow[]][] = [
-      ['na', (naRankRes.data ?? []).slice(0, 25)],
-      ['eu', (euRankRes.data ?? []).slice(0, 25)],
-      ['ap', (apRankRes.data ?? []).slice(0, 25)],
-      ['cn', (cnRankRes.data ?? []).slice(0, 20)],
+      ['na', naRankRes.data ?? []],
+      ['eu', euRankRes.data ?? []],
+      ['ap', apRankRes.data ?? []],
+      ['cn', cnRankRes.data ?? []],
+      ['kr', krRankRes.data ?? []],
+      ['jp', jpRankRes.data ?? []],
+      ['br', brRankRes.data ?? []],
     ];
 
+    const fullLogoLookup = new Map<string, string>();
     for (const [regCode, rows] of regionPairs) {
       const { territory, subRegion } = mapRegionCodeToTerritory(regCode);
-      rows.forEach((r) => {
+      rows.forEach((r, idx) => {
+        const logo = normalizeLogoUrl(r.logo);
+        if (logo) fullLogoLookup.set(r.team.toLowerCase(), logo);
+        if (idx >= 40) return; // Keep top 40 per region in primary directory; all logos indexed
         const slug = slugify(r.team);
         const id = r.id ? `vlr-team-${r.id}` : slug;
         if (!teamMap.has(id)) {
@@ -219,7 +232,7 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
             slug,
             name: r.team,
             tag: makeTag(r.team),
-            logoUrl: normalizeLogoUrl(r.logo),
+            logoUrl: logo,
             color: '#64748B',
             territory,
             subRegion,
@@ -255,7 +268,7 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
           slug,
           name: cleanName,
           tag: makeTag(cleanName),
-          logoUrl: canonical?.logoUrl,
+          logoUrl: fullLogoLookup.get(cleanName.toLowerCase()) ?? canonical?.logoUrl,
           color: '#64748B',
           territory,
           subRegion,
@@ -364,6 +377,14 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
           : `https://www.vlr.gg${matchPage}`
         : undefined;
 
+      const maxScore = Math.max(score1, score2);
+      const bestOf: 1 | 3 | 5 =
+        maxScore >= 10
+          ? 1
+          : roundLabel.toLowerCase().includes('grand final') || maxScore === 3
+          ? 5
+          : 3;
+
       matches.push({
         id,
         tournamentId: tourney.id,
@@ -372,7 +393,7 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
         teamBId,
         scoreA: score1,
         scoreB: score2,
-        bestOf: roundLabel.toLowerCase().includes('grand final') ? 5 : 3,
+        bestOf,
         status,
         scheduledAt,
         streamUrl,

@@ -1,4 +1,13 @@
+import { useSyncExternalStore } from 'react';
 import { CompetitiveTier, Territory, TournamentStatus } from '@/types/vct';
+
+export function useIsClient(): boolean {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+}
 
 export type SupportedTimezone = 'AUTO' | 'IST' | 'CET' | 'EST' | 'KST' | 'UTC';
 
@@ -24,17 +33,17 @@ export function formatDateInTz(
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  }
+  },
+  isClient = false
 ): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return isoDate;
-  // On SSR render in UTC to avoid hydration mismatch; on client auto-detect browser timezone
-  const timeZone =
-    typeof window === 'undefined'
-      ? 'UTC'
-      : tz === 'AUTO'
-      ? undefined
-      : resolveIanaTimezone(tz);
+  // Use UTC during SSR + initial hydration pass, then switch to browser local timezone
+  const timeZone = !isClient
+    ? 'UTC'
+    : tz === 'AUTO'
+    ? undefined
+    : resolveIanaTimezone(tz);
   try {
     return new Intl.DateTimeFormat('en-US', {
       ...options,
@@ -45,9 +54,14 @@ export function formatDateInTz(
   }
 }
 
-export function formatDateRange(startIso: string, endIso: string, tz: SupportedTimezone): string {
-  const start = formatDateInTz(startIso, tz, { month: 'short', day: 'numeric' });
-  const end = formatDateInTz(endIso, tz, { month: 'short', day: 'numeric', year: 'numeric' });
+export function formatDateRange(
+  startIso: string,
+  endIso: string,
+  tz: SupportedTimezone = 'AUTO',
+  isClient = false
+): string {
+  const start = formatDateInTz(startIso, tz, { month: 'short', day: 'numeric' }, isClient);
+  const end = formatDateInTz(endIso, tz, { month: 'short', day: 'numeric', year: 'numeric' }, isClient);
   return `${start} – ${end}`;
 }
 

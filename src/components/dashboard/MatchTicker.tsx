@@ -2,16 +2,15 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Radio, Star, ArrowUpRight, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Star, ArrowUpRight, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useAtlasStore } from '@/store/useAtlasStore';
 import {
   formatDateInTz,
-  STATUS_STYLES,
-  TERRITORY_COLORS,
   TIER_ORDER,
+  useIsClient,
 } from '@/lib/formatters';
 import { CompetitiveTier, Match, Team, Territory, Tournament, TournamentStatus } from '@/types/vct';
-import { TeamBadge } from '@/components/ui/TeamBadge';
+import { TeamLogo } from '@/components/ui/TeamLogo';
 import { SpoilerMask } from '@/components/layout/SpoilerMask';
 
 interface MatchTickerProps {
@@ -27,6 +26,7 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
   const [status, setStatus] = useState<TournamentStatus | 'All'>('All');
   const [myFeedOnly, setMyFeedOnly] = useState(false);
 
+  const isClient = useIsClient();
   const timezone = useAtlasStore((s) => s.timezone);
   const favoriteTeamIds = useAtlasStore((s) => s.favoriteTeamIds);
   const favoriteSubRegions = useAtlasStore((s) => s.favoriteSubRegions);
@@ -67,9 +67,17 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
     favoriteSubRegions,
   ]);
 
+  const grouped = useMemo(() => {
+    return [
+      { key: 'live', label: 'Live Now', items: filteredMatches.filter((m) => m.status === 'live') },
+      { key: 'upcoming', label: 'Upcoming Matches', items: filteredMatches.filter((m) => m.status === 'upcoming') },
+      { key: 'completed', label: 'Recent Results', items: filteredMatches.filter((m) => m.status === 'completed') },
+    ].filter((g) => g.items.length > 0);
+  }, [filteredMatches]);
+
   if (error) {
     return (
-      <section className="rounded border border-rose-300 dark:border-rose-500/30 bg-[var(--bg-surface)] p-5 flex items-center justify-between gap-4">
+      <section className="max-w-5xl mx-auto rounded border border-rose-300 dark:border-rose-500/30 bg-[var(--bg-surface)] p-5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0" />
           <div>
@@ -91,24 +99,14 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
   }
 
   return (
-    <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
-      {/* Compact Header & Filter Strip */}
-      <div className="px-3.5 py-2.5 border-b border-[var(--border-hairline)] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-[#FF4655]" />
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            Matches
-          </h2>
-          <span className="text-xs font-mono tabular-nums text-[var(--text-secondary)]">
-            ({filteredMatches.length})
-          </span>
-        </div>
-
+    <div className="max-w-5xl mx-auto space-y-6">
+      {/* Filter Bar */}
+      <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setMyFeedOnly((p) => !p)}
-            className={`flex items-center gap-1 px-2.5 h-7 rounded border text-xs font-medium transition-colors cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 h-8 rounded border text-xs font-medium transition-colors cursor-pointer ${
               myFeedOnly
                 ? 'bg-[#FF4655]/10 border-[#FF4655]/40 text-[#FF4655]'
                 : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -124,7 +122,7 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
                 key={s}
                 type="button"
                 onClick={() => setStatus(s)}
-                className={`px-2 py-0.5 rounded capitalize transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded capitalize transition-colors cursor-pointer ${
                   status === s
                     ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -134,12 +132,14 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
               </button>
             ))}
           </div>
+        </div>
 
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={territory}
             onChange={(e) => setTerritory(e.target.value as Territory | 'All')}
             aria-label="Filter by territory"
-            className="h-7 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded px-2 text-xs text-[var(--text-primary)] focus:outline-none cursor-pointer"
+            className="h-8 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded px-2.5 text-xs text-[var(--text-primary)] focus:outline-none cursor-pointer"
           >
             <option value="All">All Regions</option>
             <option value="Americas">Americas</option>
@@ -153,7 +153,7 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
             value={tier}
             onChange={(e) => setTier(e.target.value as CompetitiveTier | 'All')}
             aria-label="Filter by tier"
-            className="h-7 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded px-2 text-xs text-[var(--text-primary)] focus:outline-none cursor-pointer"
+            className="h-8 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded px-2.5 text-xs text-[var(--text-primary)] focus:outline-none cursor-pointer"
           >
             <option value="All">All Tiers</option>
             {TIER_ORDER.map((t) => (
@@ -165,9 +165,9 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
         </div>
       </div>
 
-      {/* Dense Match Grid */}
-      {filteredMatches.length === 0 ? (
-        <div className="py-8 text-center space-y-2">
+      {/* Single-Column Stacked Match Groups */}
+      {grouped.length === 0 ? (
+        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-10 text-center space-y-2">
           <div className="text-xs text-[var(--text-secondary)]">
             No matches right now for these filters — view upcoming or recent results.
           </div>
@@ -185,94 +185,102 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 divide-y sm:divide-y-0 sm:gap-px bg-[var(--border-hairline)]">
-          {filteredMatches.slice(0, 16).map((m) => {
-            const teamA = teamById.get(m.teamAId);
-            const teamB = teamById.get(m.teamBId);
-            const tourney = tournamentById.get(m.tournamentId);
-            const statusMeta = STATUS_STYLES[m.status];
+        grouped.map((group) => (
+          <section key={group.key} className="space-y-2.5">
+            <div className="flex items-center gap-2">
+              {group.key === 'live' && <span className="radar-dot" />}
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                {group.label} ({group.items.length})
+              </h2>
+            </div>
 
-            return (
-              <Link
-                key={m.id}
-                href={`/matches/${m.id}`}
-                className="group bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] p-3 flex flex-col justify-between gap-2.5 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    {tourney && (
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          TERRITORY_COLORS[tourney.territory].dot
-                        }`}
-                      />
-                    )}
-                    <span className="text-[11px] text-[var(--text-secondary)] truncate">
-                      {tourney?.shortName ?? 'Valorant'}
-                    </span>
-                  </div>
-                  <span
-                    className={`shrink-0 text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border flex items-center gap-1 ${statusMeta.className}`}
+            <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+              {group.items.map((m) => {
+                const teamA = teamById.get(m.teamAId);
+                const teamB = teamById.get(m.teamBId);
+                const tourney = tournamentById.get(m.tournamentId);
+                const aWon = m.status === 'completed' && m.scoreA > m.scoreB;
+                const bWon = m.status === 'completed' && m.scoreB > m.scoreA;
+
+                return (
+                  <Link
+                    key={m.id}
+                    href={`/matches/${m.id}`}
+                    className="group tactical-row flex flex-col md:flex-row md:items-center justify-between gap-2 px-4 py-3 hover:bg-[var(--bg-elevated)]"
                   >
-                    {m.status === 'live' && <Radio className="w-2.5 h-2.5" />}
-                    {statusMeta.label}
-                  </span>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <TeamBadge team={teamA} fallbackLabel={m.teamAId} size="sm" />
-                      <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                        {teamA?.name ?? m.teamAId}
-                      </span>
+                    {/* Left: Time / Status */}
+                    <div className="flex items-center gap-2 md:w-32 shrink-0">
+                      {m.status === 'live' ? (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-[#FF4655]">
+                          <span className="radar-dot" /> LIVE
+                        </span>
+                      ) : m.status === 'upcoming' ? (
+                        <span className="text-xs font-mono tabular-nums text-[var(--text-secondary)]">
+                          {formatDateInTz(m.scheduledAt, timezone, undefined, isClient)}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-mono uppercase text-[var(--text-secondary)]">
+                          FINAL
+                        </span>
+                      )}
                     </div>
-                    <SpoilerMask spoilerKey={`match-${m.id}-a`} placeholder="-">
-                      <span
-                        className={`font-mono tabular-nums text-xs font-bold ${
-                          m.status === 'completed' && m.scoreA > m.scoreB
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {m.status === 'upcoming' ? '-' : m.scoreA}
-                      </span>
-                    </SpoilerMask>
-                  </div>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <TeamBadge team={teamB} fallbackLabel={m.teamBId} size="sm" />
-                      <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                        {teamB?.name ?? m.teamBId}
-                      </span>
+                    {/* Center: [Team A] [Score] [Team B] */}
+                    <div className="flex items-center justify-between md:justify-center gap-3 flex-1 min-w-0">
+                      <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
+                        <span
+                          className={`text-sm truncate text-right ${
+                            aWon
+                              ? 'font-bold text-[var(--text-primary)]'
+                              : 'font-medium text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {teamA?.name ?? m.teamAId}
+                        </span>
+                        <TeamLogo team={teamA} fallbackLabel={m.teamAId} size="sm" />
+                      </div>
+
+                      <SpoilerMask spoilerKey={`mt-${m.id}`} placeholder="• : •">
+                        <span className="px-2.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono tabular-nums text-xs font-bold text-[var(--text-primary)] shrink-0">
+                          {m.status === 'upcoming' ? 'vs' : `${m.scoreA} : ${m.scoreB}`}
+                        </span>
+                      </SpoilerMask>
+
+                      <div className="flex items-center justify-start gap-2 flex-1 min-w-0">
+                        <TeamLogo team={teamB} fallbackLabel={m.teamBId} size="sm" />
+                        <span
+                          className={`text-sm truncate ${
+                            bWon
+                              ? 'font-bold text-[var(--text-primary)]'
+                              : 'font-medium text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {teamB?.name ?? m.teamBId}
+                        </span>
+                      </div>
                     </div>
-                    <SpoilerMask spoilerKey={`match-${m.id}-b`} placeholder="-">
-                      <span
-                        className={`font-mono tabular-nums text-xs font-bold ${
-                          m.status === 'completed' && m.scoreB > m.scoreA
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {m.status === 'upcoming' ? '-' : m.scoreB}
-                      </span>
-                    </SpoilerMask>
-                  </div>
-                </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-[var(--border-hairline)] text-[11px] text-[var(--text-secondary)] tabular-nums">
-                  <span className="truncate">{m.roundLabel}</span>
-                  <span className="flex items-center gap-1 font-mono shrink-0">
-                    {m.status === 'upcoming' ? formatDateInTz(m.scheduledAt, timezone) : `Bo${m.bestOf}`}
-                    <ArrowUpRight className="w-3 h-3" />
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+                    {/* Right: Full Event Name + Stage + Format */}
+                    <div className="flex items-center justify-between md:justify-end gap-2.5 md:w-72 shrink-0 text-xs text-[var(--text-secondary)]">
+                      <span className="md:text-right leading-snug">
+                        <span className="text-[var(--text-primary)] font-medium">
+                          {tourney?.name ?? 'Valorant'}
+                        </span>
+                        <span className="mx-1">·</span>
+                        <span>{m.roundLabel}</span>
+                      </span>
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] shrink-0">
+                        Bo{m.bestOf}
+                      </span>
+                      <ArrowUpRight className="w-3.5 h-3.5 shrink-0 hidden sm:block" />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        ))
       )}
-    </section>
+    </div>
   );
 }

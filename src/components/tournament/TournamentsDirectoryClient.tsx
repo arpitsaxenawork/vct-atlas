@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, LayoutGrid, List, MapPin, Radio } from 'lucide-react';
+import { ArrowUpRight, MapPin, Radio, Trophy } from 'lucide-react';
 import { useAtlasStore } from '@/store/useAtlasStore';
 import {
   formatDateRange,
@@ -11,6 +11,7 @@ import {
   TERRITORY_SUBREGIONS,
   TIER_ORDER,
   TIER_STYLES,
+  useIsClient,
 } from '@/lib/formatters';
 import { getTournamentRuntimeStatus, RUNTIME_STATUS_META } from '@/lib/status';
 import {
@@ -40,8 +41,8 @@ export function TournamentsDirectoryClient({ tournaments }: TournamentsDirectory
   const [tier, setTier] = useState<CompetitiveTier | 'All'>('All');
   const [format, setFormat] = useState<BracketFormat | 'All'>('All');
   const [status, setStatus] = useState<TournamentStatus | 'All'>('All');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
 
+  const isClient = useIsClient();
   const timezone = useAtlasStore((s) => s.timezone);
 
   const subRegionOptions = useMemo(() => {
@@ -60,44 +61,34 @@ export function TournamentsDirectoryClient({ tournaments }: TournamentsDirectory
     });
   }, [tournaments, territory, subRegion, tier, format, status]);
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
-        <div>
-          <h1 className="text-lg font-bold text-[var(--text-primary)]">
-            Events &amp; Tournaments ({filtered.length})
-          </h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Live Valorant events mapped to 2027 VCT Territories, Sub-regions, and Competitive Tiers.
-          </p>
-        </div>
+  const grouped = useMemo(() => {
+    const ongoing: Tournament[] = [];
+    const upcoming: Tournament[] = [];
+    const completed: Tournament[] = [];
 
-        <div className="flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded p-0.5 self-start">
-          <button
-            type="button"
-            onClick={() => setViewMode('table')}
-            className={`p-1.5 rounded cursor-pointer ${
-              viewMode === 'table'
-                ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                : 'text-[var(--text-secondary)]'
-            }`}
-            title="Table View"
-          >
-            <List className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('grid')}
-            className={`p-1.5 rounded cursor-pointer ${
-              viewMode === 'grid'
-                ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                : 'text-[var(--text-secondary)]'
-            }`}
-            title="Grid View"
-          >
-            <LayoutGrid className="w-4 h-4" />
-          </button>
-        </div>
+    for (const t of filtered) {
+      const rt = getTournamentRuntimeStatus(t);
+      if (rt === 'live_now' || rt === 'ongoing') ongoing.push(t);
+      else if (rt === 'upcoming') upcoming.push(t);
+      else completed.push(t);
+    }
+
+    return [
+      { key: 'ongoing', label: 'Ongoing Now', items: ongoing },
+      { key: 'upcoming', label: 'Upcoming Events', items: upcoming },
+      { key: 'completed', label: 'Completed', items: completed },
+    ].filter((g) => g.items.length > 0);
+  }, [filtered]);
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6">
+      <div className="border-b border-[var(--border-hairline)] pb-3">
+        <h1 className="text-lg font-bold text-[var(--text-primary)]">
+          Events &amp; Tournaments ({filtered.length})
+        </h1>
+        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+          Live Valorant events mapped to 2027 VCT Territories, Sub-regions, and Competitive Tiers.
+        </p>
       </div>
 
       {/* Filters */}
@@ -168,113 +159,77 @@ export function TournamentsDirectoryClient({ tournaments }: TournamentsDirectory
         </select>
       </div>
 
-      {filtered.length === 0 ? (
+      {/* Grouped Stacked Rows */}
+      {grouped.length === 0 ? (
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-10 text-center text-xs text-[var(--text-secondary)]">
           No events match your current filters.
         </div>
-      ) : viewMode === 'table' ? (
-        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-x-auto">
-          <table className="w-full text-xs text-left whitespace-nowrap">
-            <thead>
-              <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[10px] font-mono uppercase text-[var(--text-secondary)]">
-                <th className="py-2.5 px-3.5 sticky left-0 bg-[var(--bg-elevated)] z-10">Event</th>
-                <th className="py-2.5 px-3">Tier</th>
-                <th className="py-2.5 px-3">Territory</th>
-                <th className="py-2.5 px-3">Format</th>
-                <th className="py-2.5 px-3">Dates</th>
-                <th className="py-2.5 px-3 text-right">Prize</th>
-                <th className="py-2.5 px-3.5 text-right">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-hairline)]">
-              {filtered.map((t) => {
+      ) : (
+        grouped.map((group) => (
+          <section key={group.key} className="space-y-2.5">
+            <div className="flex items-center gap-2">
+              {group.key === 'ongoing' && <span className="radar-dot" />}
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                {group.label} ({group.items.length})
+              </h2>
+            </div>
+
+            <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+              {group.items.map((t) => {
                 const rt = getTournamentRuntimeStatus(t);
                 const statusMeta = RUNTIME_STATUS_META[rt];
                 const territoryMeta = TERRITORY_COLORS[t.territory];
+
                 return (
-                  <tr key={t.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
-                    <td className="py-2.5 px-3.5 font-semibold text-[var(--text-primary)] sticky left-0 bg-[var(--bg-surface)] z-10 max-w-[260px] truncate">
-                      <Link href={`/tournaments/${t.slug}`} className="hover:text-[#FF4655]">
-                        {t.name}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded border ${TIER_STYLES[t.tier]}`}>
-                        {t.tier}
+                  <Link
+                    key={t.id}
+                    href={`/tournaments/${t.slug}`}
+                    className="group tactical-row flex flex-col md:flex-row md:items-center justify-between gap-2.5 px-4 py-3.5 hover:bg-[var(--bg-elevated)]"
+                  >
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <div className="w-8 h-8 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] flex items-center justify-center shrink-0 mt-0.5">
+                        <Trophy className="w-4 h-4 text-[#F5A623]" />
+                      </div>
+                      <div className="min-w-0 space-y-1">
+                        <div className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[#FF4655] leading-snug">
+                          {t.name}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <span className={`px-1.5 py-0.5 rounded border ${TIER_STYLES[t.tier]}`}>
+                            {t.tier}
+                          </span>
+                          <span className={`px-1.5 py-0.5 rounded border ${territoryMeta.badge}`}>
+                            {t.territory} · {t.subRegion}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                            <MapPin className="w-3 h-3" />
+                            {t.isLan ? t.venue : 'Online'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between md:justify-end gap-3 shrink-0 text-xs tabular-nums pl-11 md:pl-0">
+                      <span className="text-[var(--text-secondary)]">
+                        {formatDateRange(t.startDate, t.endDate, timezone, isClient)}
                       </span>
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded border ${territoryMeta.badge}`}>
-                        {t.territory} · {t.subRegion}
+                      <span className="font-mono font-semibold text-[var(--text-primary)] w-20 text-right">
+                        {formatUsd(t.prizePoolUsd)}
                       </span>
-                    </td>
-                    <td className="py-2.5 px-3 font-mono text-[var(--text-secondary)]">{t.format}</td>
-                    <td className="py-2.5 px-3 tabular-nums text-[var(--text-secondary)]">
-                      {formatDateRange(t.startDate, t.endDate, timezone)}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[var(--text-primary)]">
-                      {formatUsd(t.prizePoolUsd)}
-                    </td>
-                    <td className="py-2.5 px-3.5 text-right">
                       <span
-                        className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border ${statusMeta.className}`}
+                        className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded border flex items-center gap-1 ${statusMeta.className}`}
                       >
+                        {statusMeta.pulse && <Radio className="w-2.5 h-2.5 animate-pulse" />}
                         {statusMeta.label}
                       </span>
-                    </td>
-                  </tr>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-secondary)] hidden sm:block" />
+                    </div>
+                  </Link>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {filtered.map((t) => {
-            const rt = getTournamentRuntimeStatus(t);
-            const statusMeta = RUNTIME_STATUS_META[rt];
-            const territoryMeta = TERRITORY_COLORS[t.territory];
-            return (
-              <Link
-                key={t.id}
-                href={`/tournaments/${t.slug}`}
-                className="group rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] p-3.5 flex flex-col justify-between gap-2.5 transition-colors"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded border ${TIER_STYLES[t.tier]}`}>
-                      {t.tier}
-                    </span>
-                    <span
-                      className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border flex items-center gap-1 ${statusMeta.className}`}
-                    >
-                      {t.status === 'live' && <Radio className="w-2.5 h-2.5" />}
-                      {statusMeta.label}
-                    </span>
-                  </div>
-                  <h2 className="text-sm font-semibold text-[var(--text-primary)] leading-snug">
-                    {t.name}
-                  </h2>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] border ${territoryMeta.badge}`}>
-                      {t.territory} · {t.subRegion}
-                    </span>
-                    <span className="flex items-center gap-1 text-[11px]">
-                      <MapPin className="w-3 h-3" />
-                      {t.isLan ? t.venue : 'Online'}
-                    </span>
-                  </div>
-                </div>
-                <div className="pt-2 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs tabular-nums">
-                  <span className="text-[var(--text-secondary)]">
-                    {formatDateRange(t.startDate, t.endDate, timezone)}
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[var(--text-secondary)] group-hover:text-[#FF4655]" />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+            </div>
+          </section>
+        ))
       )}
     </div>
   );

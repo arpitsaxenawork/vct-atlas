@@ -11,6 +11,7 @@ import {
   formatUsd,
   TERRITORY_COLORS,
   TIER_STYLES,
+  useIsClient,
 } from '@/lib/formatters';
 import { getTournamentRuntimeStatus, RUNTIME_STATUS_META } from '@/lib/status';
 import { QualificationPathStrip } from './QualificationPathStrip';
@@ -37,6 +38,7 @@ export function TournamentDetailClient({
   teams,
   players,
 }: TournamentDetailClientProps) {
+  const isClient = useIsClient();
   const timezone = useAtlasStore((s) => s.timezone);
 
   const hasLiveMatch = matches.some((m) => m.status === 'live');
@@ -85,7 +87,7 @@ export function TournamentDetailClient({
               <Calendar className="w-3 h-3" /> Dates
             </div>
             <div className="font-medium text-[var(--text-primary)] mt-0.5">
-              {formatDateRange(tournament.startDate, tournament.endDate, timezone)}
+              {formatDateRange(tournament.startDate, tournament.endDate, timezone, isClient)}
             </div>
           </div>
           <div>
@@ -145,7 +147,7 @@ export function TournamentDetailClient({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)] w-28 shrink-0">
-                      {m.status === 'live' ? 'LIVE NOW' : formatDateInTz(m.scheduledAt, timezone)}
+                      {m.status === 'live' ? 'LIVE NOW' : formatDateInTz(m.scheduledAt, timezone, undefined, isClient)}
                     </span>
                     <div className="flex items-center gap-2 min-w-0">
                       <TeamLogo team={teamA} fallbackLabel={m.teamAId} size="sm" />

@@ -13,11 +13,14 @@ interface BracketEngineProps {
   teams: Team[];
 }
 
+const EMPTY_PICKEMS: Record<string, string> = {};
+
 export function BracketEngine({ tournament, teams }: BracketEngineProps) {
   const [pickemMode, setPickemMode] = useState(false);
   const spoilerFreeMode = useAtlasStore((s) => s.spoilerFreeMode);
   const revealedSpoilers = useAtlasStore((s) => s.revealedSpoilers);
-  const pickems = useAtlasStore((s) => s.pickems[tournament.id] ?? {});
+  const allPickems = useAtlasStore((s) => s.pickems);
+  const pickems = allPickems[tournament.id] ?? EMPTY_PICKEMS;
   const setPickemWinner = useAtlasStore((s) => s.setPickemWinner);
   const clearTournamentPickems = useAtlasStore((s) => s.clearTournamentPickems);
 

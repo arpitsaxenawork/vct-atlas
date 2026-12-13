@@ -24,7 +24,7 @@ import {
 } from 'recharts';
 import { Match, Player, Team, Tournament } from '@/types/vct';
 import { useAtlasStore } from '@/store/useAtlasStore';
-import { formatDateRange, formatUsd, TERRITORY_COLORS } from '@/lib/formatters';
+import { formatDateRange, formatUsd, TERRITORY_COLORS, useIsClient } from '@/lib/formatters';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { SpoilerMask } from '@/components/layout/SpoilerMask';
@@ -47,6 +47,7 @@ export function TeamDetailClient({
   matches,
   teams,
 }: TeamDetailClientProps) {
+  const isClient = useIsClient();
   const favoriteTeamIds = useAtlasStore((s) => s.favoriteTeamIds);
   const toggleFavoriteTeam = useAtlasStore((s) => s.toggleFavoriteTeam);
   const timezone = useAtlasStore((s) => s.timezone);
@@ -282,7 +283,7 @@ export function TeamDetailClient({
                       {t.name}
                     </div>
                     <div className="text-[11px] text-[var(--text-secondary)] tabular-nums mt-0.5">
-                      {formatDateRange(t.startDate, t.endDate, timezone)} ·{' '}
+                      {formatDateRange(t.startDate, t.endDate, timezone, isClient)} ·{' '}
                       {entry?.qualificationSource ?? t.subRegion}
                     </div>
                   </div>

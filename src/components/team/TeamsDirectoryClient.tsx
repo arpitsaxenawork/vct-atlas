@@ -6,7 +6,7 @@ import { Search, Star } from 'lucide-react';
 import { Team, Territory } from '@/types/vct';
 import { TERRITORY_COLORS, TERRITORY_SUBREGIONS, formatUsd } from '@/lib/formatters';
 import { useAtlasStore } from '@/store/useAtlasStore';
-import { TeamBadge } from '@/components/ui/TeamBadge';
+import { TeamLogo } from '@/components/ui/TeamLogo';
 
 interface TeamsDirectoryClientProps {
   teams: Team[];
@@ -45,7 +45,7 @@ export function TeamsDirectoryClient({ teams }: TeamsDirectoryClientProps) {
   }, [teams, query, territory, subRegion]);
 
   return (
-    <div className="space-y-4">
+    <div className="max-w-5xl mx-auto space-y-6">
       <div className="border-b border-[var(--border-hairline)] pb-3">
         <h1 className="text-lg font-bold text-[var(--text-primary)]">
           Teams Directory ({filtered.length})
@@ -115,67 +115,74 @@ export function TeamsDirectoryClient({ teams }: TeamsDirectoryClientProps) {
           </button>
         </div>
       ) : (
-        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-x-auto">
-          <table className="w-full text-xs text-left whitespace-nowrap tabular-nums">
-            <thead>
-              <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[10px] font-mono uppercase text-[var(--text-secondary)]">
-                <th className="py-2.5 px-3.5">Rank</th>
-                <th className="py-2.5 px-3.5 sticky left-0 bg-[var(--bg-elevated)] z-10">Team</th>
-                <th className="py-2.5 px-3">Territory</th>
-                <th className="py-2.5 px-3">Sub-Region</th>
-                <th className="py-2.5 px-3 text-right">Points</th>
-                <th className="py-2.5 px-3 text-right">Earnings</th>
-                <th className="py-2.5 px-3.5 text-right">Follow</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-hairline)]">
-              {filtered.map((tm) => {
-                const isFav = favoriteTeamIds.includes(tm.id);
-                const territoryMeta = TERRITORY_COLORS[tm.territory];
-                return (
-                  <tr key={tm.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
-                    <td className="py-2.5 px-3.5 font-mono text-[var(--text-secondary)]">
-                      {tm.territoryRank < 99 ? `#${tm.territoryRank}` : '—'}
-                    </td>
-                    <td className="py-2.5 px-3.5 sticky left-0 bg-[var(--bg-surface)] z-10">
-                      <Link href={`/teams/${tm.slug}`} className="flex items-center gap-2 group">
-                        <TeamBadge team={tm} size="sm" />
-                        <span className="font-semibold text-[var(--text-primary)] group-hover:text-[#FF4655]">
-                          {tm.name}
+        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+          {filtered.map((tm) => {
+            const isFav = favoriteTeamIds.includes(tm.id);
+            const territoryMeta = TERRITORY_COLORS[tm.territory];
+            return (
+              <div
+                key={tm.id}
+                className="tactical-row flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--bg-elevated)] tabular-nums"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="font-mono text-xs text-[var(--text-secondary)] w-7 shrink-0">
+                    {tm.territoryRank < 99 ? `#${tm.territoryRank}` : '—'}
+                  </span>
+                  <Link href={`/teams/${tm.slug}`} className="flex items-center gap-2.5 min-w-0 group">
+                    <TeamLogo team={tm} size="md" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[#FF4655] truncate">
+                        {tm.name}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+                        <span className={`text-[10px] px-1.5 py-0.2 rounded border ${territoryMeta.badge}`}>
+                          {tm.territory}
                         </span>
-                      </Link>
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded border ${territoryMeta.badge}`}>
-                        {tm.territory}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-[var(--text-secondary)]">{tm.subRegion}</td>
-                    <td className="py-2.5 px-3 text-right font-mono font-semibold text-[var(--text-primary)]">
-                      {tm.championshipPoints}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono text-[var(--text-secondary)]">
-                      {formatUsd(tm.totalEarningsUsd)}
-                    </td>
-                    <td className="py-2.5 px-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => toggleFavoriteTeam(tm.id)}
-                        aria-label={`Follow ${tm.name}`}
-                        className="p-1 rounded hover:bg-[var(--bg-canvas)] cursor-pointer"
-                      >
-                        <Star
-                          className={`w-3.5 h-3.5 ${
-                            isFav ? 'text-[#FF4655] fill-[#FF4655]' : 'text-[var(--text-secondary)]'
+                        <span>{tm.subRegion}</span>
+                      </div>
+                    </div>
+                  </Link>
+                </div>
+
+                <div className="flex items-center gap-4 shrink-0 text-xs">
+                  {tm.recentForm.length > 0 && (
+                    <div className="hidden sm:flex items-center gap-1">
+                      {tm.recentForm.map((res, idx) => (
+                        <span
+                          key={idx}
+                          className={`w-4 h-4 rounded text-[10px] font-mono font-bold inline-flex items-center justify-center ${
+                            res === 'W'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                              : 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
                           }`}
-                        />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        >
+                          {res}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <span className="hidden md:inline font-mono text-[var(--text-secondary)]">
+                    {formatUsd(tm.totalEarningsUsd)}
+                  </span>
+                  <span className="font-mono font-semibold text-[var(--text-primary)] w-14 text-right">
+                    {tm.championshipPoints} pts
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => toggleFavoriteTeam(tm.id)}
+                    aria-label={`Follow ${tm.name}`}
+                    className="p-1.5 rounded hover:bg-[var(--bg-canvas)] cursor-pointer"
+                  >
+                    <Star
+                      className={`w-3.5 h-3.5 ${
+                        isFav ? 'text-[#FF4655] fill-[#FF4655]' : 'text-[var(--text-secondary)]'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

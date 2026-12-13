@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowUpRight, Radio, Star } from 'lucide-react';
 import { Match, Team, Territory, Tournament } from '@/types/vct';
 import { useAtlasStore } from '@/store/useAtlasStore';
-import { formatDateInTz, TERRITORY_COLORS } from '@/lib/formatters';
+import { formatDateInTz, TERRITORY_COLORS, useIsClient } from '@/lib/formatters';
 import { getTournamentRuntimeStatus, RUNTIME_STATUS_META } from '@/lib/status';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { SpoilerMask } from '@/components/layout/SpoilerMask';
@@ -26,6 +26,7 @@ export function HomeSectionsClient({
   const [territory, setTerritory] = useState<Territory | 'All'>('All');
   const [myFeedOnly, setMyFeedOnly] = useState(false);
 
+  const isClient = useIsClient();
   const timezone = useAtlasStore((s) => s.timezone);
   const favoriteTeamIds = useAtlasStore((s) => s.favoriteTeamIds);
   const favoriteSubRegions = useAtlasStore((s) => s.favoriteSubRegions);
@@ -88,8 +89,8 @@ export function HomeSectionsClient({
               <Radio className="w-2.5 h-2.5 animate-pulse" /> LIVE NOW
             </span>
           ) : (
-            <span className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)] w-24 shrink-0">
-              {m.status === 'upcoming' ? formatDateInTz(m.scheduledAt, timezone) : 'FINAL'}
+            <span className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)] w-28 shrink-0">
+              {m.status === 'upcoming' ? formatDateInTz(m.scheduledAt, timezone, undefined, isClient) : 'FINAL'}
             </span>
           )}
 
