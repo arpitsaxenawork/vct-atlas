@@ -1,3 +1,4 @@
+import * as cheerio from 'cheerio';
 import {
   MapVetoStep,
   MatchMapData,
@@ -11,26 +12,47 @@ export interface ParsedVlrMatchDetail {
   vetoes: MapVetoStep[];
   maps: MatchMapData[];
   discoveredPlayers: Player[];
-  bestOf?: 1 | 3 | 5;
+  teamALogoUrl?: string;
+  teamBLogoUrl?: string;
   sourceUrl: string;
 }
 
-function extractColBoth(block: string, colName: string): number {
-  const re = new RegExp(
-    `data-col="${colName}"[^>]*>[\\s\\S]*?<span class="side mod-both">([^<]+)<\\/span>`
-  );
-  const m = block.match(re);
-  if (!m?.[1]) return 0;
-  const cleaned = m[1].replace('%', '').trim();
+function normalizeLogoUrl(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.includes('ph/')) return undefined;
+  if (trimmed.startsWith('//')) return `https:${trimmed}`;
+  if (trimmed.startsWith('/')) return `https://www.vlr.gg${trimmed}`;
+  if (trimmed.startsWith('http')) return trimmed;
+  return undefined;
+}
+
+function parseStatNumber(raw: string): number {
+  const cleaned = raw.replace(/[%+,]/g, '').trim();
   const num = Number(cleaned);
   return Number.isFinite(num) ? num : 0;
 }
 
-function parseVetoes(html: string, teamAId: string, teamBId: string): MapVetoStep[] {
-  const noteMatch = html.match(/class="match-header-note"[^>]*>([\s\S]*?)<\/div>/);
-  if (!noteMatch?.[1]) return [];
-  const text = noteMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!text.includes('ban') && !text.includes('pick') && !text.includes('remains')) return [];
+function extractStatCol(
+  row: ReturnType<cheerio.CheerioAPI>,
+  colName: string
+): number {
+  const cell = row.find(`[data-col="${colName}"]`).first();
+  if (cell.length === 0) return 0;
+  const bothText = cell.find('.side.mod-both').first().text().trim();
+  const text = bothText || cell.text().trim();
+  return parseStatNumber(text);
+}
+
+function parseVetoes(
+  $: cheerio.CheerioAPI,
+  teamAId: string,
+  teamBId: string
+): MapVetoStep[] {
+  const text = $('.match-header-note').first().text().replace(/\s+/g, ' ').trim();
+  if (!text || (!text.includes('ban') && !text.includes('pick') && !text.includes('remains'))) {
+    return [];
+  }
 
   const parts = text.split(';').map((s) => s.trim()).filter(Boolean);
   const vetoes: MapVetoStep[] = [];
@@ -84,154 +106,184 @@ export async function fetchVlrMatchDetail(
     if (!res.ok) return null;
 
     const html = await res.text();
-    const vetoes = parseVetoes(html, teamAId, teamBId);
+    const $ = cheerio.load(html);
 
-    // Split into vm-stats-game blocks
-    const gameChunks = html.split('<div class="vm-stats-game "').slice(1);
+    const headerLogos = $('.match-header-link img')
+      .map((_, el) => normalizeLogoUrl($(el).attr('src')))
+      .get();
+    const teamALogoUrl = headerLogos[0];
+    const teamBLogoUrl = headerLogos[1];
+
+    const vetoes = parseVetoes($, teamAId, teamBId);
     const maps: MatchMapData[] = [];
     const discoveredMap = new Map<string, Player>();
 
     let mapCounter = 0;
     let firstTeamTag = '';
 
-    for (const chunk of gameChunks) {
-      const gameIdMatch = chunk.match(/^[^>]*data-game-id="([^"]+)"/);
-      const gameId = gameIdMatch?.[1];
-      if (!gameId || gameId === 'all') continue;
+    $('.vm-stats-game')
+      .not('[data-game-id="all"]')
+      .each((_, gameEl) => {
+        const game = $(gameEl);
+        const gid = game.attr('data-game-id');
+        if (!gid || gid === 'all') return;
 
-      mapCounter++;
+        mapCounter++;
 
-      // Map name
-      const mapNameMatch = chunk.match(/class="map-name"[\s\S]*?<span[^>]*>\s*([A-Za-z]+)/);
-      const mapName = mapNameMatch?.[1]?.trim() || `Map ${mapCounter}`;
+        const mapName =
+          game
+            .find('.vm-stats-game-header .map-name > span')
+            .first()
+            .clone()
+            .children()
+            .remove()
+            .end()
+            .text()
+            .trim() || `Map ${mapCounter}`;
 
-      // Scores
-      const scores = [...chunk.matchAll(/<div class="score[^"]*">\s*(\d+)\s*<\/div>/g)].map((m) =>
-        Number(m[1])
-      );
-      const scoreA = scores[0] ?? 0;
-      const scoreB = scores[1] ?? 0;
+        const scoreA = parseStatNumber(
+          game.find('.vm-stats-game-header .team').first().find('.score').first().text()
+        );
+        const scoreB = parseStatNumber(
+          game.find('.vm-stats-game-header .team.mod-right .score').first().text()
+        );
 
-      // Half scores
-      const ctScores = [...chunk.matchAll(/<span class="mod-ct">(\d+)<\/span>/g)].map((m) =>
-        Number(m[1])
-      );
-      const tScores = [...chunk.matchAll(/<span class="mod-t">(\d+)<\/span>/g)].map((m) =>
-        Number(m[1])
-      );
+        const ctScores = game
+          .find('.vm-stats-game-header .mod-ct')
+          .map((__, el) => parseStatNumber($(el).text()))
+          .get();
+        const tScores = game
+          .find('.vm-stats-game-header .mod-t')
+          .map((__, el) => parseStatNumber($(el).text()))
+          .get();
 
-      // Parse player rows via ovw-cell mod-player
-      const playerBlocks = chunk.split('<div class="ovw-cell mod-player">').slice(1);
-      const playerStats: PlayerMatchStatLine[] = [];
+        const playerRows = game
+          .find('.ovw-row')
+          .filter((__, el) => $(el).find('.ovw-player-name').length > 0);
 
-      for (const pBlock of playerBlocks) {
-        const linkMatch = pBlock.match(/href="\/player\/(\d+)\/([^"]+)"/);
-        const nameMatch = pBlock.match(/class="ovw-player-name[^"]*">([^<]+)<\/div>/);
-        const tagMatch = pBlock.match(/class="ovw-player-tag[^"]*">([^<]+)<\/div>/);
-        const agentMatch = pBlock.match(/class="ovw-cell mod-agents"[\s\S]*?title="([^"]+)"/);
+        const seenInMap = new Set<string>();
+        const playerStats: PlayerMatchStatLine[] = [];
+        let teamACount = 0;
+        let teamBCount = 0;
 
-        if (!nameMatch?.[1]) continue;
+        playerRows.each((rowIdx, rowEl) => {
+          const row = $(rowEl);
+          const playerLink = row.find('a[href*="/player/"]').first();
+          const href = playerLink.attr('href') || '';
+          const linkMatch = href.match(/\/player\/(\d+)\//);
+          const ign = row.find('.ovw-player-name').first().text().trim();
+          if (!ign) return;
 
-        const ign = nameMatch[1].trim();
-        const vlrPid = linkMatch?.[1] ?? toSlug(ign);
-        const pid = `p-${vlrPid}`;
-        const playerSlug = toSlug(`${ign}-${vlrPid}`);
-        const tag = tagMatch?.[1]?.trim() ?? '';
-        if (!firstTeamTag && tag) firstTeamTag = tag;
+          const vlrPid = linkMatch?.[1] ?? toSlug(ign);
+          const pid = `p-${vlrPid}`;
+          if (seenInMap.has(pid)) return;
+          seenInMap.add(pid);
 
-        const assignedTeamId =
-          tag && firstTeamTag && tag === firstTeamTag
-            ? teamAId
-            : tag && firstTeamTag
-            ? teamBId
-            : playerStats.length < 5
-            ? teamAId
-            : teamBId;
+          const tag = row.find('.ovw-player-tag').first().text().trim();
+          if (!firstTeamTag && tag) firstTeamTag = tag;
 
-        const agent = agentMatch?.[1]?.trim() || 'Flex';
-        const rating = extractColBoth(pBlock, 'rating2') || 1.0;
-        const acs = Math.round(extractColBoth(pBlock, 'acs')) || 200;
-        const kills = Math.round(extractColBoth(pBlock, 'kills'));
-        const deaths = Math.round(extractColBoth(pBlock, 'deaths'));
-        const assists = Math.round(extractColBoth(pBlock, 'assists'));
-        const kast = Math.round(extractColBoth(pBlock, 'kast'));
-        const adr = Math.round(extractColBoth(pBlock, 'adr'));
-        const hsPct = Math.round(extractColBoth(pBlock, 'hs'));
-        const fk = Math.round(extractColBoth(pBlock, 'fk'));
-        const fd = Math.round(extractColBoth(pBlock, 'fd'));
+          const isTeamA =
+            tag && firstTeamTag
+              ? tag === firstTeamTag
+              : rowIdx < 5;
 
-        playerStats.push({
-          playerId: pid,
-          teamId: assignedTeamId,
-          agent,
-          rating,
-          acs,
-          kills,
-          deaths,
-          assists,
-          kast,
-          adr,
-          hsPct,
-          fk,
-          fd,
-        });
+          if (isTeamA && teamACount >= 5) return;
+          if (!isTeamA && teamBCount >= 5) return;
 
-        if (!discoveredMap.has(pid)) {
-          discoveredMap.set(pid, {
-            id: pid,
-            slug: playerSlug,
-            ign,
-            realName: tag || teamAName || 'Pro Player',
-            nationality: 'International',
-            countryCode: 'INT',
-            age: 21,
-            currentTeamId: assignedTeamId,
-            roles: [getAgentMeta(agent).role],
+          const assignedTeamId = isTeamA ? teamAId : teamBId;
+          if (isTeamA) teamACount++;
+          else teamBCount++;
+
+          const agent =
+            row.find('.ovw-cell.mod-agents img').first().attr('title')?.trim() ||
+            row.find('.ovw-cell.mod-agents img').first().attr('alt')?.trim() ||
+            'Flex';
+
+          const rating = extractStatCol(row, 'rating2') || 1.0;
+          const acs = Math.round(extractStatCol(row, 'acs')) || 200;
+          const kills = Math.round(extractStatCol(row, 'kills'));
+          const deaths = Math.round(extractStatCol(row, 'deaths'));
+          const assists = Math.round(extractStatCol(row, 'assists'));
+          const kast = Math.round(extractStatCol(row, 'kast'));
+          const adr = Math.round(extractStatCol(row, 'adr'));
+          const hsPct = Math.round(extractStatCol(row, 'hsp'));
+          const fk = Math.round(extractStatCol(row, 'fb'));
+          const fd = Math.round(extractStatCol(row, 'fd'));
+
+          playerStats.push({
+            playerId: pid,
+            teamId: assignedTeamId,
+            agent,
             rating,
             acs,
-            kd: deaths > 0 ? Number((kills / deaths).toFixed(2)) : kills,
-            kast: kast || 70,
-            adr: adr || 130,
-            hsPct: hsPct || 25,
-            fkpr: 0.12,
-            fdpr: 0.1,
-            clutchPct: 15,
-            agentPool: [
-              {
-                agent,
-                role: getAgentMeta(agent).role,
-                games: 1,
-                wins: scoreA > scoreB ? 1 : 0,
-                acs,
-                kd: deaths > 0 ? Number((kills / deaths).toFixed(2)) : kills,
-                adr,
-              },
-            ],
-            teamHistory: [],
+            kills,
+            deaths,
+            assists,
+            kast,
+            adr,
+            hsPct,
+            fk,
+            fd,
           });
-        }
-      }
 
-      maps.push({
-        mapNumber: mapCounter,
-        mapName,
-        scoreA,
-        scoreB,
-        halfScores: {
-          teamAHalf1: ctScores[0] ?? 0,
-          teamBHalf1: tScores[0] ?? 0,
-          teamAHalf2: tScores[1] ?? 0,
-          teamBHalf2: ctScores[1] ?? 0,
-        },
-        playerStats,
-        rounds: [],
+          if (!discoveredMap.has(pid)) {
+            discoveredMap.set(pid, {
+              id: pid,
+              slug: toSlug(`${ign}-${vlrPid}`),
+              ign,
+              realName: tag || teamAName || 'Pro Player',
+              nationality: 'International',
+              countryCode: 'INT',
+              age: 21,
+              currentTeamId: assignedTeamId,
+              roles: [getAgentMeta(agent).role],
+              rating,
+              acs,
+              kd: deaths > 0 ? Number((kills / deaths).toFixed(2)) : kills,
+              kast: kast || 70,
+              adr: adr || 130,
+              hsPct: hsPct || 25,
+              fkpr: 0.12,
+              fdpr: 0.1,
+              clutchPct: 15,
+              agentPool: [
+                {
+                  agent,
+                  role: getAgentMeta(agent).role,
+                  games: 1,
+                  wins: scoreA > scoreB ? 1 : 0,
+                  acs,
+                  kd: deaths > 0 ? Number((kills / deaths).toFixed(2)) : kills,
+                  adr,
+                },
+              ],
+              teamHistory: [],
+            });
+          }
+        });
+
+        maps.push({
+          mapNumber: mapCounter,
+          mapName,
+          scoreA,
+          scoreB,
+          halfScores: {
+            teamAHalf1: ctScores[0] ?? 0,
+            teamBHalf1: tScores[0] ?? 0,
+            teamAHalf2: tScores[1] ?? 0,
+            teamBHalf2: ctScores[1] ?? 0,
+          },
+          playerStats,
+          rounds: [],
+        });
       });
-    }
 
     return {
       vetoes,
       maps,
       discoveredPlayers: Array.from(discoveredMap.values()),
+      teamALogoUrl,
+      teamBLogoUrl,
       sourceUrl,
     };
   } catch {
@@ -251,28 +303,18 @@ export async function fetchVlrPlayerFallback(
     });
     if (!res.ok) return null;
     const html = await res.text();
-    const ignMatch = html.match(/<h1 class="wf-title"[^>]*>([\s\S]*?)<\/h1>/);
-    const realMatch = html.match(/<h2 class="player-real-name[^"]*">([\s\S]*?)<\/h2>/);
-    const avatarMatch = html.match(/class="wf-avatar[^"]*"[\s\S]*?<img[^>]*src="([^"]+)"/);
-    const teamMatch = html.match(/class="wf-module-item[^"]*"[\s\S]*?href="\/team\/\d+\/[^"]+"[\s\S]*?<div[^>]*style="font-weight: 500;"[^>]*>([\s\S]*?)<\/div>/);
-
-    const ign = ignMatch?.[1]?.trim() || fallbackSlug.replace(/-\d+$/, '');
-    const rawAvatar = avatarMatch?.[1];
-    const avatarUrl = rawAvatar
-      ? rawAvatar.startsWith('//')
-        ? `https:${rawAvatar}`
-        : rawAvatar.startsWith('/')
-        ? `https://www.vlr.gg${rawAvatar}`
-        : rawAvatar
-      : undefined;
-    const teamName = teamMatch?.[1]?.replace(/<[^>]+>/g, '').trim() || '';
+    const $ = cheerio.load(html);
+    const ign = $('h1.wf-title').first().text().trim() || fallbackSlug.replace(/-\d+$/, '');
+    const realName = $('h2.player-real-name').first().text().trim() || ign;
+    const avatarUrl = normalizeLogoUrl($('.wf-avatar img').first().attr('src'));
+    const teamName = $('.wf-module-item a[href^="/team/"] div[style*="font-weight: 500"]').first().text().trim();
 
     return {
       id: `p-${vlrPid}`,
       slug: toSlug(`${ign}-${vlrPid}`),
       ign,
-      realName: realMatch?.[1]?.trim() || ign,
-      avatarUrl: avatarUrl && !avatarUrl.includes('ph/') ? avatarUrl : undefined,
+      realName,
+      avatarUrl,
       nationality: 'International',
       countryCode: 'INT',
       age: 21,

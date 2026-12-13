@@ -226,12 +226,18 @@ export async function getMatchById(id: string): Promise<{
   );
 
   // Enrich match natively with live VLR map vetoes, map scores, and player scoreboards
-  const detail = await fetchVlrMatchDetail(
-    baseMatch.id,
-    baseMatch.teamAId,
-    baseMatch.teamBId,
-    teamA?.name
-  );
+  const [detail, rosterA, rosterB] = await Promise.all([
+    fetchVlrMatchDetail(baseMatch.id, baseMatch.teamAId, baseMatch.teamBId, teamA?.name),
+    teamA ? fetchMultiLayerTeamRoster(teamA.id, teamA.name, teamA.slug, []) : Promise.resolve(null),
+    teamB ? fetchMultiLayerTeamRoster(teamB.id, teamB.name, teamB.slug, []) : Promise.resolve(null),
+  ]);
+
+  const enrichedTeamA = teamA
+    ? { ...teamA, logoUrl: teamA.logoUrl ?? detail?.teamALogoUrl ?? rosterA?.logoUrl }
+    : undefined;
+  const enrichedTeamB = teamB
+    ? { ...teamB, logoUrl: teamB.logoUrl ?? detail?.teamBLogoUrl ?? rosterB?.logoUrl }
+    : undefined;
 
   const enrichedMatch: Match = detail
     ? {
@@ -241,11 +247,21 @@ export async function getMatchById(id: string): Promise<{
       }
     : baseMatch;
 
+  const avatarByIgn = new Map<string, string>();
+  for (const p of [...(rosterA?.roster ?? []), ...(rosterB?.roster ?? [])]) {
+    if (p.avatarUrl) avatarByIgn.set(toSlug(p.ign), p.avatarUrl);
+  }
+
   const mergedPlayers = [...eco.players];
   if (detail?.discoveredPlayers) {
     for (const dp of detail.discoveredPlayers) {
-      if (!mergedPlayers.some((p) => p.id === dp.id || p.slug === dp.slug)) {
-        mergedPlayers.push(dp);
+      const av = dp.avatarUrl ?? avatarByIgn.get(toSlug(dp.ign));
+      const withAvatar = av ? { ...dp, avatarUrl: av } : dp;
+      const existingIdx = mergedPlayers.findIndex((p) => p.id === dp.id || p.slug === dp.slug);
+      if (existingIdx === -1) {
+        mergedPlayers.push(withAvatar);
+      } else if (!mergedPlayers[existingIdx].avatarUrl && av) {
+        mergedPlayers[existingIdx] = { ...mergedPlayers[existingIdx], avatarUrl: av };
       }
     }
   }
@@ -253,8 +269,8 @@ export async function getMatchById(id: string): Promise<{
   return {
     match: enrichedMatch,
     tournament,
-    teamA,
-    teamB,
+    teamA: enrichedTeamA,
+    teamB: enrichedTeamB,
     h2hMatches,
     players: mergedPlayers,
     error: eco.error,
