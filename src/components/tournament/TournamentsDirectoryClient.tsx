@@ -81,15 +81,18 @@ export function TournamentsDirectoryClient({ tournaments }: TournamentsDirectory
   }, [filtered]);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <div className="border-b border-[var(--border-hairline)] pb-3">
-        <h1 className="text-lg font-bold text-[var(--text-primary)]">
+    <div className="space-y-10">
+      <header className="space-y-2 pb-6 border-b border-[var(--border-hairline)]">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--text-secondary)]">
+          2026–2027 Circuit
+        </div>
+        <h1 className="text-3xl sm:text-4xl md:text-[42px] font-extrabold tracking-[-0.025em] leading-[1.1] text-[var(--text-primary)]">
           Events &amp; Tournaments ({filtered.length})
         </h1>
-        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+        <p className="text-sm font-normal leading-relaxed text-[var(--text-secondary)] max-w-2xl">
           Live Valorant events mapped to 2027 VCT Territories, Sub-regions, and Competitive Tiers.
         </p>
-      </div>
+      </header>
 
       {/* Filters */}
       <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5 flex flex-wrap items-center gap-2 text-xs">
@@ -166,12 +169,12 @@ export function TournamentsDirectoryClient({ tournaments }: TournamentsDirectory
         </div>
       ) : (
         grouped.map((group) => (
-          <section key={group.key} className="space-y-2.5">
-            <div className="flex items-center gap-2">
+          <section key={group.key} className="mt-8">
+            <div className="flex items-center gap-2 mb-3">
               {group.key === 'ongoing' && <span className="radar-dot" />}
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                {group.label} ({group.items.length})
-              </h2>
+              <h3 className="text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                {group.label} <span className="text-sm font-normal text-[var(--text-secondary)]">({group.items.length})</span>
+              </h3>
             </div>
 
             <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">

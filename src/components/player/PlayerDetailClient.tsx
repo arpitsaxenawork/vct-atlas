@@ -91,15 +91,17 @@ export function PlayerDetailClient({
   }, [team, player.rating, player.acs]);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-10">
+    <div className="space-y-12 sm:space-y-16">
       {/* 1. Player Header with Key Career Callouts */}
-      <section className="tactical-corners rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
+      <section className="tactical-corners rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5">
             <PlayerAvatar player={player} size="lg" />
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-[var(--text-primary)]">{player.ign}</h1>
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-3xl sm:text-4xl md:text-[42px] font-extrabold tracking-[-0.025em] leading-[1.1] text-[var(--text-primary)]">
+                  {player.ign}
+                </h1>
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
                   {player.countryCode}
                 </span>
@@ -193,15 +195,15 @@ export function PlayerDetailClient({
         </div>
 
         {/* Career Callout Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-[var(--border-hairline)] tabular-nums">
-          <div className="rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-3 py-2">
-            <div className="text-[10px] font-mono uppercase text-[var(--text-secondary)]">Rating 2.0</div>
-            <div className="text-lg font-mono font-bold text-[#0D9488] dark:text-[#18E0B9]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-[var(--border-hairline)] tabular-nums">
+          <div className="rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-4 py-3">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--text-secondary)]">Rating 2.0</div>
+            <div className="text-2xl sm:text-3xl font-extrabold font-mono text-[#0D9488] dark:text-[#18E0B9] mt-1">
               {filteredStats.rating}
             </div>
           </div>
-          <div className="rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-3 py-2">
-            <div className="text-[10px] font-mono uppercase text-[var(--text-secondary)]">Avg ACS</div>
+          <div className="rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-4 py-3">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--text-secondary)]">Avg ACS</div>
             <div className="text-lg font-mono font-bold text-[var(--text-primary)]">
               {filteredStats.acs}
             </div>
@@ -222,9 +224,9 @@ export function PlayerDetailClient({
       </section>
 
       {/* 2. Full Tactical Stats Overview */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 sm:mb-6">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)]">
             Tactical Stat Breakdown
           </h2>
           <div className="flex items-center gap-2 text-xs">
@@ -273,8 +275,8 @@ export function PlayerDetailClient({
       </section>
 
       {/* 3. Agent Pool Breakdown */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] mb-5 sm:mb-6">
           Agent Pool Breakdown
         </h2>
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-5">
@@ -358,9 +360,9 @@ export function PlayerDetailClient({
       </section>
 
       {/* 4. Map Performance Section */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-          <MapIcon className="w-4 h-4 text-[var(--text-secondary)]" />
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] flex items-center gap-2.5 mb-5 sm:mb-6">
+          <MapIcon className="w-5 h-5 text-[var(--text-secondary)]" />
           Map Performance
         </h2>
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-x-auto">
@@ -396,9 +398,9 @@ export function PlayerDetailClient({
       </section>
 
       {/* 5. Recent Matches */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-          <Swords className="w-4 h-4 text-[var(--text-secondary)]" />
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] flex items-center gap-2.5 mb-5 sm:mb-6">
+          <Swords className="w-5 h-5 text-[var(--text-secondary)]" />
           Recent Matches ({recentMatches.length})
         </h2>
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
@@ -420,7 +422,7 @@ export function PlayerDetailClient({
                 <Link
                   key={m.id}
                   href={`/matches/${m.id}`}
-                  className="tactical-row flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)] text-xs"
+                  className="tactical-row flex items-center justify-between py-4 px-4 sm:px-5 hover:bg-[var(--bg-elevated)] text-xs"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <TeamLogo team={opp} fallbackLabel={oppId} size="sm" />
@@ -471,9 +473,9 @@ export function PlayerDetailClient({
       </section>
 
       {/* 6. Team & Career History Timeline */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-          <Award className="w-4 h-4 text-[var(--text-secondary)]" />
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] flex items-center gap-2.5 mb-5 sm:mb-6">
+          <Award className="w-5 h-5 text-[var(--text-secondary)]" />
           Team &amp; Career History
         </h2>
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">

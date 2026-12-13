@@ -57,9 +57,9 @@ export function TournamentDetailClient({
   }, [tournament.participatingTeams, players]);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-10">
+    <div className="space-y-12 sm:space-y-16">
       {/* 1. Event Header */}
-      <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
+      <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className={`text-[10px] font-medium px-2 py-0.5 rounded border ${TIER_STYLES[tournament.tier]}`}>
             {tournament.tier}
@@ -75,11 +75,13 @@ export function TournamentDetailClient({
           </span>
         </div>
 
-        <div className="space-y-1.5">
-          <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
+        <div className="space-y-2.5">
+          <h1 className="text-3xl sm:text-4xl md:text-[42px] font-extrabold tracking-[-0.025em] leading-[1.1] text-[var(--text-primary)]">
             {tournament.name}
           </h1>
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)]">{tournament.description}</p>
+          <p className="text-sm font-normal leading-relaxed text-[var(--text-secondary)] max-w-3xl">
+            {tournament.description}
+          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-[var(--border-hairline)] text-xs tabular-nums">
@@ -116,19 +118,19 @@ export function TournamentDetailClient({
       />
 
       {/* 3. Bracket & Standings */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] mb-5 sm:mb-6">
           Bracket &amp; Standings ({tournament.format})
         </h2>
-        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-6">
           <BracketEngine tournament={tournament} teams={teams} />
         </div>
       </section>
 
       {/* 4. Matches List */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-          <Swords className="w-4 h-4 text-[var(--text-secondary)]" />
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] flex items-center gap-2.5 mb-5 sm:mb-6">
+          <Swords className="w-5 h-5 text-[var(--text-secondary)]" />
           Matches ({matches.length})
         </h2>
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
@@ -147,7 +149,7 @@ export function TournamentDetailClient({
                 <Link
                   key={m.id}
                   href={`/matches/${m.id}`}
-                  className="group tactical-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 hover:bg-[var(--bg-elevated)]"
+                  className="group tactical-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-4 px-4 sm:px-5 hover:bg-[var(--bg-elevated)]"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)] w-28 shrink-0">
@@ -209,9 +211,9 @@ export function TournamentDetailClient({
       </section>
 
       {/* 5. Participating Teams */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-          <Users className="w-4 h-4 text-[var(--text-secondary)]" />
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] flex items-center gap-2.5 mb-5 sm:mb-6">
+          <Users className="w-5 h-5 text-[var(--text-secondary)]" />
           Participating Teams ({tournament.participatingTeams.length})
         </h2>
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
@@ -259,11 +261,13 @@ export function TournamentDetailClient({
       </section>
 
       {/* 6. Structure, Payouts & Top Players */}
-      <section className="space-y-4 pt-2 border-t border-[var(--border-hairline)]">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-          <Layers className="w-4 h-4 text-[var(--text-secondary)]" />
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] flex items-center gap-2.5 mb-5 sm:mb-6">
+          <Layers className="w-5 h-5 text-[var(--text-secondary)]" />
           Format, Prize Breakdown &amp; Stat Leaders
         </h2>
+
+        <div className="space-y-6">
 
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-2 text-xs">
           <div className="flex justify-between py-1 border-b border-[var(--border-hairline)]">
@@ -336,6 +340,7 @@ export function TournamentDetailClient({
             })}
           </div>
         )}
+        </div>
       </section>
     </div>
   );

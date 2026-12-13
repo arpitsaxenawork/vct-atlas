@@ -100,7 +100,7 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="space-y-10">
       {/* Filter Bar */}
       <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -187,12 +187,12 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
         </div>
       ) : (
         grouped.map((group) => (
-          <section key={group.key} className="space-y-2.5">
-            <div className="flex items-center gap-2">
+          <section key={group.key} className="mt-8">
+            <div className="flex items-center gap-2 mb-3">
               {group.key === 'live' && <span className="radar-dot" />}
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                {group.label} ({group.items.length})
-              </h2>
+              <h3 className="text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                {group.label} <span className="text-sm font-normal text-[var(--text-secondary)]">({group.items.length})</span>
+              </h3>
             </div>
 
             <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
@@ -208,7 +208,7 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
                   <Link
                     key={m.id}
                     href={`/matches/${m.id}`}
-                    className="group tactical-row flex flex-col md:flex-row md:items-center justify-between gap-2 px-4 py-3 hover:bg-[var(--bg-elevated)]"
+                    className="group tactical-row flex flex-col md:flex-row md:items-center justify-between gap-3 py-4 px-4 sm:px-5 hover:bg-[var(--bg-elevated)]"
                   >
                     {/* Left: Time / Status */}
                     <div className="flex items-center gap-2 md:w-32 shrink-0">
@@ -245,7 +245,7 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
                       </div>
 
                       <SpoilerMask spoilerKey={`mt-${m.id}`} placeholder="• : •">
-                        <span className="px-2.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono tabular-nums text-xs font-bold text-[var(--text-primary)] shrink-0">
+                        <span className="px-2.5 py-1 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono tabular-nums text-lg sm:text-xl font-bold text-[var(--text-primary)] shrink-0">
                           {m.status === 'upcoming' ? (
                             'vs'
                           ) : (

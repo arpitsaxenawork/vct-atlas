@@ -37,11 +37,11 @@ const SEASONAL_CYCLES = [
 
 export function SeasonalTimeline() {
   return (
-    <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
-      <div className="px-3.5 py-2.5 border-b border-[var(--border-hairline)] flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <CalendarDays className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+    <section>
+      <div className="flex items-center justify-between mb-5 sm:mb-6">
+        <div className="flex items-center gap-2.5">
+          <CalendarDays className="w-5 h-5 text-[var(--text-secondary)]" />
+          <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)]">
             2026–2027 VCT Circuit
           </h2>
         </div>
@@ -50,7 +50,8 @@ export function SeasonalTimeline() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-hairline)]">
+      <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-hairline)]">
         {SEASONAL_CYCLES.map((c) => (
           <Link
             key={c.cycle}
@@ -66,6 +67,7 @@ export function SeasonalTimeline() {
             </div>
           </Link>
         ))}
+        </div>
       </div>
     </section>
   );

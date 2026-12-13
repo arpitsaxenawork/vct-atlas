@@ -75,15 +75,17 @@ export function TeamDetailClient({
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-10">
+    <div className="space-y-12 sm:space-y-16">
       {/* 1. Team Header */}
-      <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
+      <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5">
             <TeamLogo team={team} size="xl" />
-            <div className="space-y-1">
+            <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-[var(--text-primary)]">{team.name}</h1>
+                <h1 className="text-3xl sm:text-4xl md:text-[42px] font-extrabold tracking-[-0.025em] leading-[1.1] text-[var(--text-primary)]">
+                  {team.name}
+                </h1>
                 <span className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded border ${territoryMeta.badge}`}>
                   {team.territory} · {team.subRegion}
                 </span>
@@ -165,10 +167,10 @@ export function TeamDetailClient({
       </section>
 
       {/* 2. Active Roster & Coaching Staff */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-            <Users className="w-4 h-4 text-[var(--text-secondary)]" />
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <div className="flex items-center justify-between mb-5 sm:mb-6">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] flex items-center gap-2.5">
+            <Users className="w-5 h-5 text-[var(--text-secondary)]" />
             Active Roster &amp; Staff ({roster.length})
             {rosterSourceLabel === 'recent_matches' && (
               <span className="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
@@ -193,7 +195,7 @@ export function TeamDetailClient({
               <Link
                 key={p.id}
                 href={`/players/${p.slug}`}
-                className="group tactical-row flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)]"
+                className="group tactical-row flex items-center justify-between p-4 sm:p-5 hover:bg-[var(--bg-elevated)]"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <PlayerAvatar player={p} size="md" />
@@ -217,9 +219,9 @@ export function TeamDetailClient({
       </section>
 
       {/* 3. Upcoming & Recent Matches */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-          <Swords className="w-4 h-4 text-[var(--text-secondary)]" />
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] flex items-center gap-2.5 mb-5 sm:mb-6">
+          <Swords className="w-5 h-5 text-[var(--text-secondary)]" />
           Upcoming &amp; Recent Matches ({matches.length})
         </h2>
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
@@ -240,7 +242,7 @@ export function TeamDetailClient({
                 <Link
                   key={m.id}
                   href={`/matches/${m.id}`}
-                  className="group tactical-row flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)] text-xs"
+                  className="group tactical-row flex items-center justify-between py-4 px-4 sm:px-5 hover:bg-[var(--bg-elevated)] text-xs"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <TeamLogo team={opp} fallbackLabel={oppId} size="sm" />
@@ -291,9 +293,9 @@ export function TeamDetailClient({
       </section>
 
       {/* 4. Season Tournament Journey */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-[var(--text-secondary)]" />
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] flex items-center gap-2.5 mb-5 sm:mb-6">
+          <Trophy className="w-5 h-5 text-[var(--text-secondary)]" />
           Season Tournament Journey ({tournaments.length})
         </h2>
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
@@ -337,9 +339,9 @@ export function TeamDetailClient({
       </section>
 
       {/* 5. Full Roster History & Transfer Log */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-          <History className="w-4 h-4 text-[var(--text-secondary)]" />
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] flex items-center gap-2.5 mb-5 sm:mb-6">
+          <History className="w-5 h-5 text-[var(--text-secondary)]" />
           Roster History &amp; Transfer Log ({team.transfers.length})
         </h2>
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
@@ -384,9 +386,9 @@ export function TeamDetailClient({
       </section>
 
       {/* 6. Map Pool & Performance Stats */}
-      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-          <BarChart3 className="w-4 h-4 text-[var(--text-secondary)]" />
+      <section className="pt-8 border-t border-[var(--border-hairline)]">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] flex items-center gap-2.5 mb-5 sm:mb-6">
+          <BarChart3 className="w-5 h-5 text-[var(--text-secondary)]" />
           Map Pool &amp; Side Win Rates (%)
         </h2>
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">

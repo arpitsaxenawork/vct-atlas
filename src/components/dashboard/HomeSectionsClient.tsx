@@ -85,7 +85,7 @@ export function HomeSectionsClient({
       <Link
         key={m.id}
         href={`/matches/${m.id}`}
-        className="group tactical-row flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--bg-elevated)]"
+        className="group tactical-row flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4 px-4 sm:px-5 hover:bg-[var(--bg-elevated)]"
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
           {m.status === 'live' ? (
@@ -115,7 +115,7 @@ export function HomeSectionsClient({
             </div>
 
             <SpoilerMask spoilerKey={`home-m-${m.id}`} placeholder="• - •">
-              <span className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono tabular-nums text-xs font-bold text-[var(--text-primary)] shrink-0">
+              <span className="px-2.5 py-1 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono tabular-nums text-lg sm:text-xl font-bold text-[var(--text-primary)] shrink-0">
                 {m.status === 'upcoming' ? (
                   'vs'
                 ) : (
@@ -160,7 +160,7 @@ export function HomeSectionsClient({
   };
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-12 sm:space-y-16">
       {/* Global Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-hairline)]">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -201,13 +201,13 @@ export function HomeSectionsClient({
       )}
 
       {/* Section 1: Live Matches & Ongoing Events */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2.5">
+      <section>
+        <div className="flex items-center justify-between mb-5 sm:mb-6">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)] flex items-center gap-2.5">
             <span className="radar-dot" />
             Live Matches &amp; Ongoing Events
           </h2>
-          <Link href="/tournaments" className="text-xs text-[#FF4655] hover:underline">
+          <Link href="/tournaments" className="text-xs font-medium text-[#FF4655] hover:underline">
             All Events →
           </Link>
         </div>
@@ -224,7 +224,7 @@ export function HomeSectionsClient({
                 <Link
                   key={ev.id}
                   href={`/tournaments/${ev.slug}`}
-                  className="group tactical-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 hover:bg-[var(--bg-elevated)]"
+                  className="group tactical-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-4 px-4 sm:px-5 hover:bg-[var(--bg-elevated)]"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
@@ -258,12 +258,12 @@ export function HomeSectionsClient({
       </section>
 
       {/* Section 2: Upcoming Matches */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+      <section>
+        <div className="flex items-center justify-between mb-5 sm:mb-6">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)]">
             Upcoming Matches ({upcomingMatches.length})
           </h2>
-          <Link href="/matches" className="text-xs text-[#FF4655] hover:underline">
+          <Link href="/matches" className="text-xs font-medium text-[#FF4655] hover:underline">
             Full Schedule →
           </Link>
         </div>
@@ -280,12 +280,12 @@ export function HomeSectionsClient({
       </section>
 
       {/* Section 3: Recent Results */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+      <section>
+        <div className="flex items-center justify-between mb-5 sm:mb-6">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)]">
             Recent Results ({recentResults.length})
           </h2>
-          <Link href="/matches" className="text-xs text-[#FF4655] hover:underline">
+          <Link href="/matches" className="text-xs font-medium text-[#FF4655] hover:underline">
             All Results →
           </Link>
         </div>

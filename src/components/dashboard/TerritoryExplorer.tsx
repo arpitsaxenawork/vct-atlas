@@ -51,13 +51,13 @@ export function TerritoryExplorer({ tournaments, teams }: TerritoryExplorerProps
   }, [teams, selectedTerritory, selectedSubRegion]);
 
   return (
-    <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
-      <div className="px-3.5 py-2.5 border-b border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-          Active &amp; Recent Events ({filteredTournaments.length})
+    <section>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 sm:mb-6">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)]">
+          Territory &amp; Sub-Region Explorer ({filteredTournaments.length})
         </h2>
 
-        <div className="flex flex-wrap items-center gap-0.5 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded p-0.5">
+        <div className="flex flex-wrap items-center gap-0.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded p-0.5">
           {TERRITORIES.map((t) => (
             <button
               key={t}
@@ -77,6 +77,8 @@ export function TerritoryExplorer({ tournaments, teams }: TerritoryExplorerProps
           ))}
         </div>
       </div>
+
+      <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
 
       {selectedTerritory !== 'All' && (
         <div className="px-3.5 py-2 bg-[var(--bg-elevated)] border-b border-[var(--border-hairline)] flex flex-wrap items-center gap-1.5">
@@ -190,6 +192,7 @@ export function TerritoryExplorer({ tournaments, teams }: TerritoryExplorerProps
           </div>
         </div>
       )}
+      </div>
     </section>
   );
 }

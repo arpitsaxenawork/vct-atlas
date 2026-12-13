@@ -40,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           >
             <Navbar />
           </Suspense>
-          <main className="flex-1 w-full max-w-[1380px] mx-auto px-3 sm:px-6 py-5 sm:py-6">
+          <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20 sm:pt-12 sm:pb-28">
             {children}
           </main>
           <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] py-3.5 px-4 sm:px-6">

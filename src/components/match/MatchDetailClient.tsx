@@ -120,7 +120,7 @@ export function MatchDetailClient({
 
                 return (
                   <tr key={`${row.teamId}-${row.playerId}`} className="tactical-row hover:bg-[var(--bg-elevated)]">
-                    <td className="py-2 px-3 font-semibold text-[var(--text-primary)] sticky left-0 bg-[var(--bg-surface)] z-10">
+                    <td className="py-3.5 px-3 font-semibold text-[var(--text-primary)] sticky left-0 bg-[var(--bg-surface)] z-10">
                       {player ? (
                         <Link href={`/players/${player.slug}`} className="inline-flex items-center gap-2 hover:text-[#FF4655]">
                           <PlayerAvatar player={player} size="sm" />
@@ -130,25 +130,25 @@ export function MatchDetailClient({
                         row.playerId
                       )}
                     </td>
-                    <td className="py-2 px-2">
+                    <td className="py-3.5 px-2">
                       <AgentIcon name={row.agent} size="sm" showName />
                     </td>
-                    <td className={`py-2 px-2 text-right font-mono font-bold ${ratingClass}`}>
+                    <td className={`py-3.5 px-2 text-right font-mono font-bold ${ratingClass}`}>
                       {row.rating.toFixed(2)}
                     </td>
-                    <td className="py-2 px-2 text-right font-mono text-[var(--text-primary)]">{row.acs}</td>
-                    <td className="py-2 px-2 text-right font-mono text-[var(--text-secondary)]">
+                    <td className="py-3.5 px-2 text-right font-mono text-[var(--text-primary)]">{row.acs}</td>
+                    <td className="py-3.5 px-2 text-right font-mono text-[var(--text-secondary)]">
                       {row.kills}/{row.deaths}/{row.assists}
                     </td>
-                    <td className="py-2 px-2 text-right font-mono">
+                    <td className="py-3.5 px-2 text-right font-mono">
                       {kdDiff > 0 ? `+${kdDiff}` : kdDiff}
                     </td>
-                    <td className="py-2 px-2 text-right font-mono">{row.kast}%</td>
-                    <td className="py-2 px-2 text-right font-mono">{row.adr}</td>
-                    <td className="py-2 px-2 text-right font-mono">{row.hsPct}%</td>
-                    <td className="py-2 px-2 text-right font-mono">{row.fk}</td>
-                    <td className="py-2 px-2 text-right font-mono">{row.fd}</td>
-                    <td className="py-2 px-3 text-right font-mono font-semibold">
+                    <td className="py-3.5 px-2 text-right font-mono">{row.kast}%</td>
+                    <td className="py-3.5 px-2 text-right font-mono">{row.adr}</td>
+                    <td className="py-3.5 px-2 text-right font-mono">{row.hsPct}%</td>
+                    <td className="py-3.5 px-2 text-right font-mono">{row.fk}</td>
+                    <td className="py-3.5 px-2 text-right font-mono">{row.fd}</td>
+                    <td className="py-3.5 px-3 text-right font-mono font-semibold">
                       {fkDiff > 0 ? `+${fkDiff}` : fkDiff}
                     </td>
                   </tr>
@@ -162,7 +162,7 @@ export function MatchDetailClient({
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-10">
+    <div className="space-y-12 sm:space-y-16">
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
         <Link href="/" className="hover:text-[var(--text-primary)]">
           Matches
@@ -180,7 +180,7 @@ export function MatchDetailClient({
       </div>
 
       {/* Match Header */}
-      <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
+      <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-hairline)] text-xs">
           <div className="flex items-center gap-2 tabular-nums">
             <span
@@ -254,7 +254,7 @@ export function MatchDetailClient({
 
           <div className="flex flex-col items-center justify-center">
             <SpoilerMask spoilerKey={`match-hero-${match.id}`} placeholder="• : •">
-              <div className="text-2xl sm:text-3xl font-mono tabular-nums font-black text-[var(--text-primary)]">
+              <div className="text-3xl sm:text-4xl font-mono tabular-nums font-extrabold text-[var(--text-primary)]">
                 {match.status === 'upcoming' ? (
                   'VS'
                 ) : (

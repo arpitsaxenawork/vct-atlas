@@ -31,13 +31,16 @@ export function StandingsClient({ teams, entries }: StandingsClientProps) {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
-        <div>
-          <h1 className="text-lg font-bold text-[var(--text-primary)]">
-            Regional Rankings &amp; Championship Points
+    <div className="space-y-10">
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
+        <div className="space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--text-secondary)]">
+            Road to Champions Austin
+          </div>
+          <h1 className="text-3xl sm:text-4xl md:text-[42px] font-extrabold tracking-[-0.025em] leading-[1.1] text-[var(--text-primary)]">
+            Regional Rankings &amp; Points
           </h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+          <p className="text-sm font-normal leading-relaxed text-[var(--text-secondary)] max-w-2xl">
             Live VLR regional rankings mapped to 2027 Champions Austin qualification projections.
           </p>
         </div>
@@ -58,7 +61,7 @@ export function StandingsClient({ teams, entries }: StandingsClientProps) {
             </button>
           ))}
         </div>
-      </div>
+      </header>
 
       <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
         <div className="overflow-x-auto">

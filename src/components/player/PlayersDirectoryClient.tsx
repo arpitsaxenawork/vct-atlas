@@ -70,15 +70,18 @@ export function PlayersDirectoryClient({ players, teams }: PlayersDirectoryClien
   );
 
   return (
-    <div className="space-y-4">
-      <div className="border-b border-[var(--border-hairline)] pb-3">
-        <h1 className="text-lg font-bold text-[var(--text-primary)]">
+    <div className="space-y-10">
+      <header className="space-y-2 pb-6 border-b border-[var(--border-hairline)]">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--text-secondary)]">
+          Player Analytics
+        </div>
+        <h1 className="text-3xl sm:text-4xl md:text-[42px] font-extrabold tracking-[-0.025em] leading-[1.1] text-[var(--text-primary)]">
           Players &amp; Stat Leaders ({filtered.length})
         </h1>
-        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+        <p className="text-sm font-normal leading-relaxed text-[var(--text-secondary)] max-w-2xl">
           Live Valorant player performance metrics, agent pools, and tactical splits.
         </p>
-      </div>
+      </header>
 
       {/* Filters */}
       <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 space-y-2.5 text-xs">
