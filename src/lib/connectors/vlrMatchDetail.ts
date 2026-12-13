@@ -7,6 +7,7 @@ import {
 } from '@/types/vct';
 import { toSlug } from '@/lib/slug';
 import { getAgentMeta } from '@/lib/agents';
+import { normalizeVlrImageUrl, resolveTeamTag } from '@/lib/teams';
 
 export interface ParsedVlrMatchDetail {
   vetoes: MapVetoStep[];
@@ -14,17 +15,13 @@ export interface ParsedVlrMatchDetail {
   discoveredPlayers: Player[];
   teamALogoUrl?: string;
   teamBLogoUrl?: string;
+  teamATag?: string;
+  teamBTag?: string;
   sourceUrl: string;
 }
 
 function normalizeLogoUrl(raw?: string): string | undefined {
-  if (!raw) return undefined;
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed.includes('ph/')) return undefined;
-  if (trimmed.startsWith('//')) return `https:${trimmed}`;
-  if (trimmed.startsWith('/')) return `https://www.vlr.gg${trimmed}`;
-  if (trimmed.startsWith('http')) return trimmed;
-  return undefined;
+  return normalizeVlrImageUrl(raw);
 }
 
 function parseStatNumber(raw: string): number {
@@ -47,7 +44,9 @@ function extractStatCol(
 function parseVetoes(
   $: cheerio.CheerioAPI,
   teamAId: string,
-  teamBId: string
+  teamBId: string,
+  teamATagHint?: string,
+  teamBTagHint?: string
 ): MapVetoStep[] {
   const text = $('.match-header-note').first().text().replace(/\s+/g, ' ').trim();
   if (!text || (!text.includes('ban') && !text.includes('pick') && !text.includes('remains'))) {
@@ -75,9 +74,17 @@ function parseVetoes(
       const tag = stepMatch[1];
       if (!firstTag) firstTag = tag;
       const action = stepMatch[2].toLowerCase() === 'ban' ? 'Ban' : 'Pick';
+      let mappedTeamId = teamAId;
+      if (teamATagHint && tag.toUpperCase() === teamATagHint.toUpperCase()) {
+        mappedTeamId = teamAId;
+      } else if (teamBTagHint && tag.toUpperCase() === teamBTagHint.toUpperCase()) {
+        mappedTeamId = teamBId;
+      } else {
+        mappedTeamId = tag === firstTag ? teamAId : teamBId;
+      }
       vetoes.push({
         order: idx + 1,
-        teamId: tag === firstTag ? teamAId : teamBId,
+        teamId: mappedTeamId,
         action,
         map: stepMatch[3],
       });
@@ -114,12 +121,20 @@ export async function fetchVlrMatchDetail(
     const teamALogoUrl = headerLogos[0];
     const teamBLogoUrl = headerLogos[1];
 
-    const vetoes = parseVetoes($, teamAId, teamBId);
+    const rawTags = $('.vm-stats-game .ovw-player-tag')
+      .map((_, el) => $(el).text().trim())
+      .get()
+      .filter(Boolean);
+    const uniqueTags = Array.from(new Set(rawTags));
+    const teamATag = uniqueTags[0] || (teamAName ? resolveTeamTag(teamAName) : undefined);
+    const teamBTag = uniqueTags[1];
+
+    const vetoes = parseVetoes($, teamAId, teamBId, teamATag, teamBTag);
     const maps: MatchMapData[] = [];
     const discoveredMap = new Map<string, Player>();
 
     let mapCounter = 0;
-    let firstTeamTag = '';
+    let firstTeamTag = teamATag || '';
 
     $('.vm-stats-game')
       .not('[data-game-id="all"]')
@@ -284,6 +299,8 @@ export async function fetchVlrMatchDetail(
       discoveredPlayers: Array.from(discoveredMap.values()),
       teamALogoUrl,
       teamBLogoUrl,
+      teamATag,
+      teamBTag,
       sourceUrl,
     };
   } catch {

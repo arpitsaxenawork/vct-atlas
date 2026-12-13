@@ -284,21 +284,26 @@ export function MatchDetailClient({
             </div>
             <div className="flex flex-wrap gap-1.5">
               {match.vetoes.map((v) => {
-                const tLabel =
-                  v.teamId === 'Decider'
-                    ? 'Decider'
-                    : v.teamId === teamA?.id
-                    ? teamA?.tag ?? 'A'
-                    : teamB?.tag ?? 'B';
+                if (v.action === 'Decider') {
+                  return (
+                    <span
+                      key={v.order}
+                      className="px-2 py-1 rounded border text-[11px] flex items-center gap-1 bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30"
+                    >
+                      <span className="font-mono text-[10px] opacity-70">{v.order}.</span>
+                      <span className="uppercase text-[10px] font-semibold">DECIDER</span>
+                      <span className="font-semibold">{v.map}</span>
+                    </span>
+                  );
+                }
+                const tLabel = v.teamId === teamA?.id ? teamA?.tag ?? 'A' : teamB?.tag ?? 'B';
                 return (
                   <span
                     key={v.order}
                     className={`px-2 py-1 rounded border text-[11px] flex items-center gap-1 ${
                       v.action === 'Ban'
                         ? 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--text-secondary)]'
-                        : v.action === 'Pick'
-                        ? 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30'
-                        : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30'
+                        : 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30'
                     }`}
                   >
                     <span className="font-mono text-[10px] opacity-70">{v.order}.</span>

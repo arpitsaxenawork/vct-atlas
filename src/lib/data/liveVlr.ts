@@ -1,6 +1,7 @@
 import { classifyTournamentMeta } from '@/lib/connectors/normalizer';
 import { getAgentMeta } from '@/lib/agents';
 import { toSlug } from '@/lib/slug';
+import { normalizeVlrImageUrl, resolveCanonicalTeam, resolveTeamTag } from '@/lib/teams';
 import {
   Match,
   Player,
@@ -88,11 +89,18 @@ function slugify(input: string): string {
   return toSlug(input);
 }
 
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .trim();
+}
+
 function normalizeLogoUrl(raw?: string): string | undefined {
-  if (!raw) return undefined;
-  if (raw.startsWith('//')) return `https:${raw}`;
-  if (raw.startsWith('http')) return raw;
-  return undefined;
+  return normalizeVlrImageUrl(raw);
 }
 
 function extractMatchId(matchPage?: string, fallback?: string): string {
@@ -122,15 +130,7 @@ function parseEarnings(raw?: string): number {
 }
 
 function makeTag(name: string): string {
-  const words = name.trim().split(/\s+/);
-  if (words.length >= 2) {
-    return words
-      .slice(0, 3)
-      .map((w) => w[0])
-      .join('')
-      .toUpperCase();
-  }
-  return name.slice(0, 4).toUpperCase();
+  return resolveTeamTag(name);
 }
 
 function mapRegionCodeToTerritory(code: string): { territory: Territory; subRegion: SubRegion } {
@@ -243,16 +243,19 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
     }
 
     const ensureTeam = (name: string, territory: Territory, subRegion: SubRegion): string => {
-      const existingId = teamNameToId.get(name.toLowerCase());
+      const cleanName = decodeHtmlEntities(name || 'TBD');
+      const existingId = teamNameToId.get(cleanName.toLowerCase());
       if (existingId) return existingId;
-      const slug = slugify(name || 'tbd');
+      const slug = slugify(cleanName);
       const id = `team-${slug}`;
       if (!teamMap.has(id)) {
+        const canonical = resolveCanonicalTeam(cleanName);
         teamMap.set(id, {
           id,
           slug,
-          name: name || 'TBD',
-          tag: makeTag(name || 'TBD'),
+          name: cleanName,
+          tag: makeTag(cleanName),
+          logoUrl: canonical?.logoUrl,
           color: '#64748B',
           territory,
           subRegion,
@@ -269,7 +272,7 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
           mapStats: [],
           transfers: [],
         });
-        teamNameToId.set(name.toLowerCase(), id);
+        teamNameToId.set(cleanName.toLowerCase(), id);
       }
       return id;
     };

@@ -233,10 +233,18 @@ export async function getMatchById(id: string): Promise<{
   ]);
 
   const enrichedTeamA = teamA
-    ? { ...teamA, logoUrl: teamA.logoUrl ?? detail?.teamALogoUrl ?? rosterA?.logoUrl }
+    ? {
+        ...teamA,
+        tag: detail?.teamATag ?? teamA.tag,
+        logoUrl: teamA.logoUrl ?? detail?.teamALogoUrl ?? rosterA?.logoUrl,
+      }
     : undefined;
   const enrichedTeamB = teamB
-    ? { ...teamB, logoUrl: teamB.logoUrl ?? detail?.teamBLogoUrl ?? rosterB?.logoUrl }
+    ? {
+        ...teamB,
+        tag: detail?.teamBTag ?? teamB.tag,
+        logoUrl: teamB.logoUrl ?? detail?.teamBLogoUrl ?? rosterB?.logoUrl,
+      }
     : undefined;
 
   const enrichedMatch: Match = detail
