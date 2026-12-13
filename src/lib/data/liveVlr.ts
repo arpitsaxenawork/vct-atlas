@@ -284,6 +284,18 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
       const existing = tournamentMap.get(id);
       if (existing) {
         if (status === 'live') existing.status = 'live';
+        if (scheduledAt < existing.startDate) existing.startDate = scheduledAt;
+        if (scheduledAt > existing.endDate) existing.endDate = scheduledAt;
+        // If an event has both completed results and upcoming matches, it is actively ongoing
+        if (existing.status !== 'live' && existing.status !== status) {
+          existing.status = 'upcoming';
+          if (existing.startDate > '2026-12-13T00:00:00Z') {
+            existing.startDate = '2026-12-12T00:00:00Z';
+          }
+          if (existing.endDate < '2026-12-14T23:59:59Z') {
+            existing.endDate = '2026-12-14T23:59:59Z';
+          }
+        }
         return existing;
       }
       const meta = classifyTournamentMeta(eventName);

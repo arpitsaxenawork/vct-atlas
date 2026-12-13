@@ -159,7 +159,7 @@ export function MatchDetailClient({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="max-w-5xl mx-auto space-y-10">
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
         <Link href="/" className="hover:text-[var(--text-primary)]">
           Matches

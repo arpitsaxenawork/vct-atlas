@@ -1,0 +1,272 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { ArrowUpRight, Radio, Star } from 'lucide-react';
+import { Match, Team, Territory, Tournament } from '@/types/vct';
+import { useAtlasStore } from '@/store/useAtlasStore';
+import { formatDateInTz, TERRITORY_COLORS } from '@/lib/formatters';
+import { getTournamentRuntimeStatus, RUNTIME_STATUS_META } from '@/lib/status';
+import { TeamLogo } from '@/components/ui/TeamLogo';
+import { SpoilerMask } from '@/components/layout/SpoilerMask';
+
+interface HomeSectionsClientProps {
+  matches: Match[];
+  tournaments: Tournament[];
+  teams: Team[];
+  error?: string;
+}
+
+export function HomeSectionsClient({
+  matches,
+  tournaments,
+  teams,
+  error,
+}: HomeSectionsClientProps) {
+  const [territory, setTerritory] = useState<Territory | 'All'>('All');
+  const [myFeedOnly, setMyFeedOnly] = useState(false);
+
+  const timezone = useAtlasStore((s) => s.timezone);
+  const favoriteTeamIds = useAtlasStore((s) => s.favoriteTeamIds);
+  const favoriteSubRegions = useAtlasStore((s) => s.favoriteSubRegions);
+
+  const teamById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
+  const tourneyById = useMemo(() => new Map(tournaments.map((t) => [t.id, t])), [tournaments]);
+
+  const filterMatch = (m: Match) => {
+    const t = tourneyById.get(m.tournamentId);
+    if (territory !== 'All' && t?.territory !== territory) return false;
+    if (myFeedOnly) {
+      const teamHit = favoriteTeamIds.includes(m.teamAId) || favoriteTeamIds.includes(m.teamBId);
+      const subHit = t ? favoriteSubRegions.includes(t.subRegion) : false;
+      if (!teamHit && !subHit) return false;
+    }
+    return true;
+  };
+
+  const liveMatches = useMemo(
+    () => matches.filter((m) => m.status === 'live' && filterMatch(m)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [matches, territory, myFeedOnly, favoriteTeamIds, favoriteSubRegions]
+  );
+
+  const upcomingMatches = useMemo(
+    () => matches.filter((m) => m.status === 'upcoming' && filterMatch(m)).slice(0, 10),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [matches, territory, myFeedOnly, favoriteTeamIds, favoriteSubRegions]
+  );
+
+  const recentResults = useMemo(
+    () => matches.filter((m) => m.status === 'completed' && filterMatch(m)).slice(0, 12),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [matches, territory, myFeedOnly, favoriteTeamIds, favoriteSubRegions]
+  );
+
+  const ongoingEvents = useMemo(() => {
+    return tournaments.filter((t) => {
+      if (territory !== 'All' && t.territory !== territory) return false;
+      const hasLiveMatch = matches.some((m) => m.tournamentId === t.id && m.status === 'live');
+      const rt = getTournamentRuntimeStatus(t, hasLiveMatch);
+      return rt === 'live_now' || rt === 'ongoing';
+    });
+  }, [tournaments, matches, territory]);
+
+  const renderMatchRow = (m: Match) => {
+    const teamA = teamById.get(m.teamAId);
+    const teamB = teamById.get(m.teamBId);
+    const tourney = tourneyById.get(m.tournamentId);
+
+    return (
+      <Link
+        key={m.id}
+        href={`/matches/${m.id}`}
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors"
+      >
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          {m.status === 'live' ? (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FF4655]/15 text-[#FF4655] border border-[#FF4655]/40 shrink-0">
+              <Radio className="w-2.5 h-2.5 animate-pulse" /> LIVE NOW
+            </span>
+          ) : (
+            <span className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)] w-24 shrink-0">
+              {m.status === 'upcoming' ? formatDateInTz(m.scheduledAt, timezone) : 'FINAL'}
+            </span>
+          )}
+
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <TeamLogo team={teamA} fallbackLabel={m.teamAId} size="sm" />
+              <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                {teamA?.name ?? m.teamAId}
+              </span>
+            </div>
+
+            <SpoilerMask spoilerKey={`home-m-${m.id}`} placeholder="• - •">
+              <span className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono tabular-nums text-xs font-bold text-[var(--text-primary)] shrink-0">
+                {m.status === 'upcoming' ? 'vs' : `${m.scoreA} : ${m.scoreB}`}
+              </span>
+            </SpoilerMask>
+
+            <div className="flex items-center gap-2 min-w-0">
+              <TeamLogo team={teamB} fallbackLabel={m.teamBId} size="sm" />
+              <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                {teamB?.name ?? m.teamBId}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between sm:justify-end gap-3 text-xs text-[var(--text-secondary)] shrink-0">
+          <span className="truncate max-w-[240px]">
+            {tourney?.shortName ?? 'Valorant'} · {m.roundLabel}
+          </span>
+          <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+        </div>
+      </Link>
+    );
+  };
+
+  return (
+    <div className="space-y-10">
+      {/* Global Filter Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-hairline)]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(['All', 'Americas', 'EMEA', 'Pacific', 'China', 'Global'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTerritory(t)}
+              className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer ${
+                territory === t
+                  ? 'bg-[#FF4655] text-white'
+                  : 'bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {t === 'All' ? 'All Regions' : t}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMyFeedOnly((p) => !p)}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-medium transition-colors cursor-pointer ${
+            myFeedOnly
+              ? 'bg-[#FF4655]/10 border-[#FF4655]/40 text-[#FF4655]'
+              : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <Star className={`w-3.5 h-3.5 ${myFeedOnly ? 'fill-[#FF4655]' : ''}`} />
+          My Feed
+        </button>
+      </div>
+
+      {error && (
+        <div className="rounded border border-rose-300 dark:border-rose-500/30 bg-[var(--bg-surface)] p-4 text-xs text-rose-600 dark:text-rose-400">
+          Live VLR feed error: {error}
+        </div>
+      )}
+
+      {/* Section 1: Live Matches & Ongoing Events */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#FF4655] animate-pulse" />
+            Live Matches &amp; Ongoing Events
+          </h2>
+          <Link href="/tournaments" className="text-xs text-[#FF4655] hover:underline">
+            All Events →
+          </Link>
+        </div>
+
+        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+          {liveMatches.map(renderMatchRow)}
+
+          {ongoingEvents.length > 0 ? (
+            ongoingEvents.map((ev) => {
+              const hasLive = matches.some((m) => m.tournamentId === ev.id && m.status === 'live');
+              const rt = getTournamentRuntimeStatus(ev, hasLive);
+              const meta = RUNTIME_STATUS_META[rt];
+              return (
+                <Link
+                  key={ev.id}
+                  href={`/tournaments/${ev.slug}`}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold border shrink-0 ${meta.className}`}
+                    >
+                      {meta.pulse && <Radio className="w-2.5 h-2.5 animate-pulse" />}
+                      {meta.label}
+                    </span>
+                    <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                      {ev.name}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs shrink-0">
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded border ${TERRITORY_COLORS[ev.territory].badge}`}>
+                      {ev.territory} · {ev.subRegion}
+                    </span>
+                    <span className="text-[var(--text-secondary)] tabular-nums">
+                      {ev.participatingTeams.length} teams
+                    </span>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                  </div>
+                </Link>
+              );
+            })
+          ) : liveMatches.length === 0 ? (
+            <div className="px-4 py-5 text-xs text-[var(--text-secondary)]">
+              No matches actively in progress right now. Check upcoming matches below.
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Section 2: Upcoming Matches */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            Upcoming Matches ({upcomingMatches.length})
+          </h2>
+          <Link href="/matches" className="text-xs text-[#FF4655] hover:underline">
+            Full Schedule →
+          </Link>
+        </div>
+
+        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+          {upcomingMatches.length === 0 ? (
+            <div className="px-4 py-6 text-xs text-[var(--text-secondary)]">
+              No upcoming matches scheduled for these filters.
+            </div>
+          ) : (
+            upcomingMatches.map(renderMatchRow)
+          )}
+        </div>
+      </section>
+
+      {/* Section 3: Recent Results */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            Recent Results ({recentResults.length})
+          </h2>
+          <Link href="/matches" className="text-xs text-[#FF4655] hover:underline">
+            All Results →
+          </Link>
+        </div>
+
+        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+          {recentResults.length === 0 ? (
+            <div className="px-4 py-6 text-xs text-[var(--text-secondary)]">
+              No recent results for these filters.
+            </div>
+          ) : (
+            recentResults.map(renderMatchRow)
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

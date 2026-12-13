@@ -6,6 +6,7 @@ import { Search, Star } from 'lucide-react';
 import { Player, Team } from '@/types/vct';
 import { useAtlasStore } from '@/store/useAtlasStore';
 import { TeamBadge } from '@/components/ui/TeamBadge';
+import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 
 interface PlayersDirectoryClientProps {
   players: Player[];
@@ -105,7 +106,8 @@ export function PlayersDirectoryClient({ players, teams }: PlayersDirectoryClien
                 return (
                   <tr key={p.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
                     <td className="py-2.5 px-3.5 sticky left-0 bg-[var(--bg-surface)] z-10">
-                      <Link href={`/players/${p.slug}`} className="font-semibold text-[var(--text-primary)] hover:text-[#FF4655]">
+                      <Link href={`/players/${p.slug}`} className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)] hover:text-[#FF4655]">
+                        <PlayerAvatar player={p} size="sm" />
                         {p.ign}
                       </Link>
                     </td>

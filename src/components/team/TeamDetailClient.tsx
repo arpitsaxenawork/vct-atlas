@@ -10,6 +10,8 @@ import {
   Users,
   ArrowRight,
   BarChart3,
+  History,
+  Swords,
 } from 'lucide-react';
 import {
   BarChart,
@@ -23,8 +25,10 @@ import {
 import { Match, Player, Team, Tournament } from '@/types/vct';
 import { useAtlasStore } from '@/store/useAtlasStore';
 import { formatDateRange, formatUsd, TERRITORY_COLORS } from '@/lib/formatters';
-import { TeamBadge } from '@/components/ui/TeamBadge';
+import { TeamLogo } from '@/components/ui/TeamLogo';
+import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { SpoilerMask } from '@/components/layout/SpoilerMask';
+import { toSlug } from '@/lib/slug';
 
 interface TeamDetailClientProps {
   team: Team;
@@ -55,143 +59,303 @@ export function TeamDetailClient({
     def: m.defWinPct,
   }));
 
+  const transferBadgeClass = (action: string) => {
+    switch (action) {
+      case 'Joined':
+      case 'Promoted':
+        return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
+      case 'Departed':
+        return 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30';
+      default:
+        return 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30';
+    }
+  };
+
   return (
-    <div className="space-y-4">
-      {/* Team Header */}
-      <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <TeamBadge team={team} size="lg" />
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-bold text-[var(--text-primary)]">{team.name}</h1>
-              <span className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded border ${territoryMeta.badge}`}>
-                {team.territory} · {team.subRegion}
-              </span>
-              <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-hairline)]">
-                {team.tierStatus}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)] tabular-nums">
-              <span>
-                Rank: <strong className="text-[var(--text-primary)] font-mono">#{team.territoryRank}</strong>
-              </span>
-              <span>
-                Earnings:{' '}
-                <strong className="text-[var(--text-primary)] font-mono">
-                  {formatUsd(team.totalEarningsUsd)}
-                </strong>
-              </span>
-              {team.recentForm.length > 0 && (
-                <span className="flex items-center gap-1">
-                  Form:
-                  <SpoilerMask spoilerKey={`team-form-${team.id}`} placeholder="•••••">
-                    <span className="inline-flex items-center gap-1">
-                      {team.recentForm.map((res, idx) => (
-                        <span
-                          key={idx}
-                          className={`w-4 h-4 rounded text-[10px] font-mono font-bold inline-flex items-center justify-center ${
-                            res === 'W'
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-                              : 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
-                          }`}
-                        >
-                          {res}
-                        </span>
-                      ))}
-                    </span>
-                  </SpoilerMask>
+    <div className="max-w-5xl mx-auto space-y-10">
+      {/* 1. Team Header */}
+      <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <TeamLogo team={team} size="xl" />
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-bold text-[var(--text-primary)]">{team.name}</h1>
+                <span className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded border ${territoryMeta.badge}`}>
+                  {team.territory} · {team.subRegion}
                 </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => toggleFavoriteTeam(team.id)}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded border text-xs font-semibold transition-colors cursor-pointer self-start lg:self-auto ${
-            isFollowed
-              ? 'bg-[#FF4655]/10 border-[#FF4655]/40 text-[#FF4655]'
-              : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--text-primary)]'
-          }`}
-        >
-          <Star className={`w-3.5 h-3.5 ${isFollowed ? 'fill-[#FF4655]' : ''}`} />
-          {isFollowed ? 'Following' : 'Follow'}
-        </button>
-      </section>
-
-      {/* Championship Points & Map Pool */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-4 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Trophy className="w-4 h-4 text-[var(--text-secondary)]" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                Championship Points
-              </h2>
-            </div>
-            <Link href="/standings" className="text-xs text-[#FF4655] hover:underline">
-              Standings →
-            </Link>
-          </div>
-
-          <div className="rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-3.5 flex items-center justify-between tabular-nums">
-            <div>
-              <div className="text-[11px] text-[var(--text-secondary)]">Season Total</div>
-              <div className="text-2xl font-mono font-bold text-[var(--text-primary)]">
-                {team.championshipPoints} <span className="text-xs font-normal text-[var(--text-secondary)]">pts</span>
+                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-hairline)]">
+                  {team.tierStatus}
+                </span>
               </div>
-            </div>
-            <div className="text-right">
-              <div className="text-[11px] text-[var(--text-secondary)]">{team.territory}</div>
-              <div className="text-base font-mono font-bold text-[var(--text-primary)]">
-                #{team.territoryRank}
+
+              <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)] tabular-nums">
+                <span>
+                  Rank: <strong className="text-[var(--text-primary)] font-mono">#{team.territoryRank}</strong>
+                </span>
+                <span>
+                  Earnings: <strong className="text-[var(--text-primary)] font-mono">{formatUsd(team.totalEarningsUsd)}</strong>
+                </span>
+                <span>
+                  Points: <strong className="text-[var(--text-primary)] font-mono">{team.championshipPoints} pts</strong>
+                </span>
+                {team.recentForm.length > 0 && (
+                  <span className="flex items-center gap-1">
+                    Form:
+                    <SpoilerMask spoilerKey={`team-form-${team.id}`} placeholder="•••••">
+                      <span className="inline-flex items-center gap-1">
+                        {team.recentForm.map((res, idx) => (
+                          <span
+                            key={idx}
+                            className={`w-4 h-4 rounded text-[10px] font-mono font-bold inline-flex items-center justify-center ${
+                              res === 'W'
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                                : 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
+                            }`}
+                          >
+                            {res}
+                          </span>
+                        ))}
+                      </span>
+                    </SpoilerMask>
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
-          <div
-            className={`rounded border p-3 flex items-start gap-2 text-xs ${
-              team.coreRetentionEligible
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-200'
-                : 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-200'
+          <button
+            type="button"
+            onClick={() => toggleFavoriteTeam(team.id)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded border text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto ${
+              isFollowed
+                ? 'bg-[#FF4655]/10 border-[#FF4655]/40 text-[#FF4655]'
+                : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--text-primary)]'
             }`}
           >
-            {team.coreRetentionEligible ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-            ) : (
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            )}
-            <div>
-              <div className="font-semibold">
-                3-of-5 Core Retention: {team.coreRetentionCount}/5
-              </div>
-              <div className="opacity-80 text-[11px]">
-                {team.coreRetentionEligible
-                  ? 'Points and Cup/Champions seed eligibility preserved.'
-                  : 'Below 3-of-5 threshold.'}
-              </div>
-            </div>
-          </div>
+            <Star className={`w-3.5 h-3.5 ${isFollowed ? 'fill-[#FF4655]' : ''}`} />
+            {isFollowed ? 'Following' : 'Follow'}
+          </button>
         </div>
 
-        <div className="lg:col-span-8 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[var(--text-secondary)]" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                Map Pool &amp; Side Win Rates (%)
-              </h2>
-            </div>
+        <div
+          className={`rounded border p-3 flex items-center justify-between gap-2 text-xs ${
+            team.coreRetentionEligible
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-200'
+              : 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-200'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {team.coreRetentionEligible ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+            )}
+            <span>
+              <strong>3-of-5 Core Roster Retention:</strong> {team.coreRetentionCount}/5 retained
+            </span>
           </div>
+          <Link href="/standings" className="font-semibold hover:underline shrink-0">
+            Standings →
+          </Link>
+        </div>
+      </section>
 
+      {/* 2. Active Roster & Coaching Staff */}
+      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
+            <Users className="w-4 h-4 text-[var(--text-secondary)]" />
+            Active Roster &amp; Staff ({roster.length})
+          </h2>
+          {team.coachName && team.coachName !== '—' && (
+            <span className="text-xs text-[var(--text-secondary)]">
+              Head Coach: <strong className="text-[var(--text-primary)]">{team.coachName}</strong>
+            </span>
+          )}
+        </div>
+
+        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+          {roster.length === 0 ? (
+            <div className="p-5 text-xs text-[var(--text-secondary)]">
+              No active player stat lines linked in the 30-day VLR stats window.
+            </div>
+          ) : (
+            roster.map((p) => (
+              <Link
+                key={p.id}
+                href={`/players/${p.slug}`}
+                className="flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <PlayerAvatar player={p} size="md" />
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-[var(--text-primary)]">{p.ign}</div>
+                    <div className="text-xs text-[var(--text-secondary)] truncate">
+                      {p.realName} · {p.nationality} · {p.roles.join(', ')}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right font-mono tabular-nums text-xs shrink-0">
+                  <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                    {p.rating.toFixed(2)} R
+                  </div>
+                  <div className="text-[11px] text-[var(--text-secondary)]">{p.acs} ACS</div>
+                </div>
+              </Link>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* 3. Upcoming & Recent Matches */}
+      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
+          <Swords className="w-4 h-4 text-[var(--text-secondary)]" />
+          Upcoming &amp; Recent Matches ({matches.length})
+        </h2>
+        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+          {matches.length === 0 ? (
+            <div className="p-5 text-xs text-[var(--text-secondary)]">
+              No recent or upcoming matches logged in the current VLR window.
+            </div>
+          ) : (
+            matches.map((m) => {
+              const oppId = m.teamAId === team.id ? m.teamBId : m.teamAId;
+              const opp = teamById.get(oppId);
+              return (
+                <Link
+                  key={m.id}
+                  href={`/matches/${m.id}`}
+                  className="flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors text-xs"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <TeamLogo team={opp} fallbackLabel={oppId} size="sm" />
+                    <span className="font-semibold text-[var(--text-primary)] truncate">
+                      vs {opp?.name ?? oppId}
+                    </span>
+                    <span className="text-[var(--text-secondary)] truncate hidden sm:inline">
+                      · {m.roundLabel}
+                    </span>
+                  </div>
+                  <SpoilerMask spoilerKey={`tm-m-${m.id}`} placeholder="•-•">
+                    <span className="font-mono tabular-nums font-bold text-[var(--text-primary)] shrink-0">
+                      {m.status === 'upcoming' ? 'Upcoming' : `${m.scoreA} - ${m.scoreB}`}
+                    </span>
+                  </SpoilerMask>
+                </Link>
+              );
+            })
+          )}
+        </div>
+      </section>
+
+      {/* 4. Season Tournament Journey */}
+      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
+          <Trophy className="w-4 h-4 text-[var(--text-secondary)]" />
+          Season Tournament Journey ({tournaments.length})
+        </h2>
+        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+          {tournaments.length === 0 ? (
+            <div className="p-5 text-xs text-[var(--text-secondary)]">
+              No tournaments logged yet.
+            </div>
+          ) : (
+            tournaments.map((t) => {
+              const entry = t.participatingTeams.find((p) => p.teamId === team.id);
+              return (
+                <Link
+                  key={t.id}
+                  href={`/tournaments/${t.slug}`}
+                  className="flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] truncate">
+                      {t.name}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-secondary)] tabular-nums mt-0.5">
+                      {formatDateRange(t.startDate, t.endDate, timezone)} ·{' '}
+                      {entry?.qualificationSource ?? t.subRegion}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {entry?.finalPlacement && (
+                      <SpoilerMask spoilerKey={`team-place-${team.id}-${t.id}`} placeholder="••">
+                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+                          {entry.finalPlacement}
+                        </span>
+                      </SpoilerMask>
+                    )}
+                    <ArrowRight className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                  </div>
+                </Link>
+              );
+            })
+          )}
+        </div>
+      </section>
+
+      {/* 5. Full Roster History & Transfer Log */}
+      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
+          <History className="w-4 h-4 text-[var(--text-secondary)]" />
+          Roster History &amp; Transfer Log ({team.transfers.length})
+        </h2>
+        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+          {team.transfers.length === 0 ? (
+            <div className="p-5 text-xs text-[var(--text-secondary)]">
+              No roster transactions recorded in the current cycle.
+            </div>
+          ) : (
+            team.transfers.map((tr, i) => (
+              <div
+                key={i}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 text-xs"
+              >
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span
+                    className={`text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded border ${transferBadgeClass(
+                      tr.action
+                    )}`}
+                  >
+                    {tr.action}
+                  </span>
+                  <Link
+                    href={`/players/${toSlug(tr.playerIgn)}`}
+                    className="font-semibold text-[var(--text-primary)] hover:text-[#FF4655]"
+                  >
+                    {tr.playerIgn}
+                  </Link>
+                  <span className="text-[var(--text-secondary)]">
+                    {tr.action === 'Departed' ? 'to' : 'from'} <strong>{tr.fromOrToTeam}</strong>
+                  </span>
+                  {tr.note && (
+                    <span className="text-[11px] text-[var(--text-secondary)]">· {tr.note}</span>
+                  )}
+                </div>
+                <span className="font-mono tabular-nums text-[11px] text-[var(--text-secondary)] shrink-0">
+                  {tr.date}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* 6. Map Pool & Performance Stats */}
+      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
+          <BarChart3 className="w-4 h-4 text-[var(--text-secondary)]" />
+          Map Pool &amp; Side Win Rates (%)
+        </h2>
+        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
           {mapChartData.length === 0 ? (
-            <div className="h-44 flex items-center justify-center text-xs text-[var(--text-secondary)]">
+            <div className="py-8 text-center text-xs text-[var(--text-secondary)]">
               Detailed map stats are not available in the current VLR ranking snapshot.
             </div>
           ) : (
-            <div className="h-52 w-full">
+            <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={mapChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border-hairline)" vertical={false} />
@@ -210,105 +374,6 @@ export function TeamDetailClient({
                   <Bar dataKey="def" name="Defense Win %" fill="#0284C7" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Roster + Recent Matches & Events */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-6 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-[var(--text-secondary)]" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                Tracked Players ({roster.length})
-              </h2>
-            </div>
-          </div>
-
-          {roster.length === 0 ? (
-            <div className="text-xs text-[var(--text-secondary)] py-3">
-              No individual player stat lines linked in the 30-day VLR stats window.
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              {roster.map((p) => (
-                <Link
-                  key={p.id}
-                  href={`/players/${p.slug}`}
-                  className="flex items-center justify-between rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--text-secondary)] px-3 py-2"
-                >
-                  <div>
-                    <div className="text-xs font-semibold text-[var(--text-primary)]">{p.ign}</div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">{p.roles.join(', ')}</div>
-                  </div>
-                  <div className="text-right font-mono tabular-nums text-xs">
-                    <div className="font-bold text-emerald-600 dark:text-emerald-400">{p.rating.toFixed(2)} R</div>
-                    <div className="text-[10px] text-[var(--text-secondary)]">{p.acs} ACS</div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="lg:col-span-6 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            Recent Matches &amp; Events
-          </h2>
-          {matches.length > 0 ? (
-            <div className="space-y-1.5">
-              {matches.map((m) => {
-                const oppId = m.teamAId === team.id ? m.teamBId : m.teamAId;
-                const opp = teamById.get(oppId);
-                return (
-                  <Link
-                    key={m.id}
-                    href={`/matches/${m.id}`}
-                    className="flex items-center justify-between rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-3 py-2 text-xs"
-                  >
-                    <span className="font-medium text-[var(--text-primary)]">
-                      vs {opp?.name ?? oppId} · <span className="text-[var(--text-secondary)]">{m.roundLabel}</span>
-                    </span>
-                    <SpoilerMask spoilerKey={`tm-m-${m.id}`} placeholder="•-•">
-                      <span className="font-mono tabular-nums font-bold text-[var(--text-primary)]">
-                        {m.status === 'upcoming' ? 'Upcoming' : `${m.scoreA} - ${m.scoreB}`}
-                      </span>
-                    </SpoilerMask>
-                  </Link>
-                );
-              })}
-            </div>
-          ) : tournaments.length === 0 ? (
-            <div className="text-xs text-[var(--text-secondary)]">No recent matches logged.</div>
-          ) : (
-            <div className="space-y-1.5">
-              {tournaments.map((t) => {
-                const entry = t.participatingTeams.find((p) => p.teamId === team.id);
-                return (
-                  <Link
-                    key={t.id}
-                    href={`/tournaments/${t.slug}`}
-                    className="block rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-2.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--text-primary)]">
-                      <span>{t.name}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-secondary)] tabular-nums">
-                      <span>{formatDateRange(t.startDate, t.endDate, timezone)}</span>
-                      {entry?.finalPlacement && (
-                        <SpoilerMask spoilerKey={`team-place-${team.id}-${t.id}`} placeholder="••">
-                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                            {entry.finalPlacement}
-                          </span>
-                        </SpoilerMask>
-                      )}
-                    </div>
-                  </Link>
-                );
-              })}
             </div>
           )}
         </div>

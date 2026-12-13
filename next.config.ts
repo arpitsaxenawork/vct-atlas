@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: 'https', hostname: 'cdn.pandascore.co' },
       { protocol: 'https', hostname: 'owcdn.net' },
+      { protocol: 'https', hostname: 'vlr.gg' },
+      { protocol: 'https', hostname: 'www.vlr.gg' },
       { protocol: 'https', hostname: 'liquipedia.net' },
       { protocol: 'https', hostname: '*.supabase.co' },
     ],

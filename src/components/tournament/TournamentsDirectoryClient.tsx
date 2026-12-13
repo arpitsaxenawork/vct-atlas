@@ -7,12 +7,12 @@ import { useAtlasStore } from '@/store/useAtlasStore';
 import {
   formatDateRange,
   formatUsd,
-  STATUS_STYLES,
   TERRITORY_COLORS,
   TERRITORY_SUBREGIONS,
   TIER_ORDER,
   TIER_STYLES,
 } from '@/lib/formatters';
+import { getTournamentRuntimeStatus, RUNTIME_STATUS_META } from '@/lib/status';
 import {
   BracketFormat,
   CompetitiveTier,
@@ -188,7 +188,8 @@ export function TournamentsDirectoryClient({ tournaments }: TournamentsDirectory
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)]">
               {filtered.map((t) => {
-                const statusMeta = STATUS_STYLES[t.status];
+                const rt = getTournamentRuntimeStatus(t);
+                const statusMeta = RUNTIME_STATUS_META[rt];
                 const territoryMeta = TERRITORY_COLORS[t.territory];
                 return (
                   <tr key={t.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
@@ -230,7 +231,8 @@ export function TournamentsDirectoryClient({ tournaments }: TournamentsDirectory
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {filtered.map((t) => {
-            const statusMeta = STATUS_STYLES[t.status];
+            const rt = getTournamentRuntimeStatus(t);
+            const statusMeta = RUNTIME_STATUS_META[rt];
             const territoryMeta = TERRITORY_COLORS[t.territory];
             return (
               <Link

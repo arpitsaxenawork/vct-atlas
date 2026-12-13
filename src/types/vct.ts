@@ -207,6 +207,7 @@ export interface Player {
   slug: string;
   ign: string;
   realName: string;
+  avatarUrl?: string;
   nationality: string;
   countryCode: string;
   age: number;
