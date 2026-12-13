@@ -1,69 +1,83 @@
-import Image from "next/image";
+import Link from 'next/link';
+import { ArrowRight, GitFork, Trophy, Radio } from 'lucide-react';
+import { MatchTicker } from '@/components/dashboard/MatchTicker';
+import { TerritoryExplorer } from '@/components/dashboard/TerritoryExplorer';
+import { SeasonalTimeline } from '@/components/dashboard/SeasonalTimeline';
+import { vctService } from '@/services/vctService';
 
-export default function Home() {
+export default function HomePage() {
+  const allTournaments = vctService.getTournaments();
+  const liveCount = allTournaments.filter((t) => t.status === 'live').length;
+  const totalMatches = vctService.getMatches().length;
+  const linksCount = vctService.getAllTournamentLinks().length;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="space-y-6">
+      {/* Compact Editorial Hero */}
+      <section className="rounded-xl bg-gradient-to-br from-[#131824] via-[#10141E] to-[#0D1018] border border-[#232938] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="space-y-2 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#FF4655]/10 border border-[#FF4655]/30 text-[11px] font-mono font-semibold text-[#FF4655]">
+            <Radio className="w-3 h-3" />
+            {liveCount} LIVE EVENTS · 2027 OPEN CIRCUIT
+          </div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-100">
+            Every Qualifier, Play-In, Cup &amp; Path to Champions Austin
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-sm text-slate-400 leading-relaxed">
+            Trace how Open Circuit rosters and Partner teams qualify across Americas, EMEA, Pacific, and China — from sub-regional Open Qualifiers through Triple-Elimination Kickoffs, Territory Cups, and Masters.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="hidden sm:flex items-center gap-4 px-4 py-2.5 rounded-lg bg-[#0B0E14]/80 border border-[#232938] text-xs">
+            <div>
+              <div className="text-slate-500">Tracked Events</div>
+              <div className="font-mono font-bold text-slate-100 text-sm">
+                {allTournaments.length}
+              </div>
+            </div>
+            <div className="w-px h-7 bg-[#232938]" />
+            <div>
+              <div className="text-slate-500">DAG Pathways</div>
+              <div className="font-mono font-bold text-sky-400 text-sm">
+                {linksCount}
+              </div>
+            </div>
+            <div className="w-px h-7 bg-[#232938]" />
+            <div>
+              <div className="text-slate-500">Matches</div>
+              <div className="font-mono font-bold text-slate-100 text-sm">
+                {totalMatches}
+              </div>
+            </div>
+          </div>
+
+          <Link
+            href="/roadmap"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#FF4655] hover:bg-[#E63948] text-white text-xs font-semibold transition-colors shadow-[0_0_20px_rgba(255,70,85,0.25)]"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <GitFork className="w-3.5 h-3.5" />
+            Explore Path to Champions
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+          <Link
+            href="/standings"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#161C29] hover:bg-[#1D2434] border border-[#2A3347] text-slate-200 text-xs font-semibold transition-colors"
           >
-            Documentation
-          </a>
+            <Trophy className="w-3.5 h-3.5 text-amber-400" />
+            Championship Points
+          </Link>
         </div>
-      </main>
+      </section>
+
+      {/* Live & Upcoming Match Ticker */}
+      <MatchTicker />
+
+      {/* Territory & Sub-Region Explorer */}
+      <TerritoryExplorer />
+
+      {/* Seasonal Timeline */}
+      <SeasonalTimeline />
     </div>
   );
 }
