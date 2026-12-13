@@ -2,10 +2,10 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Radio, Star } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, ChevronUp, Loader2, Radio, Star } from 'lucide-react';
 import { Match, Team, Territory, Tournament } from '@/types/vct';
 import { useAtlasStore } from '@/store/useAtlasStore';
-import { formatDateInTz, TERRITORY_COLORS, useIsClient } from '@/lib/formatters';
+import { formatDateInTz, formatDateRange, formatUsd, TERRITORY_COLORS, useIsClient } from '@/lib/formatters';
 import { getTournamentRuntimeStatus, RUNTIME_STATUS_META } from '@/lib/status';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { SpoilerMask } from '@/components/layout/SpoilerMask';
@@ -25,6 +25,12 @@ export function HomeSectionsClient({
 }: HomeSectionsClientProps) {
   const [territory, setTerritory] = useState<Territory | 'All'>('All');
   const [myFeedOnly, setMyFeedOnly] = useState(false);
+  const [upcomingEventsLimit, setUpcomingEventsLimit] = useState(5);
+  const [pastEventsLimit, setPastEventsLimit] = useState(5);
+  const [extraPastEvents, setExtraPastEvents] = useState<Tournament[]>([]);
+  const [pastPage, setPastPage] = useState(2);
+  const [hasMorePastApi, setHasMorePastApi] = useState(true);
+  const [loadingPast, setLoadingPast] = useState(false);
 
   const isClient = useIsClient();
   const timezone = useAtlasStore((s) => s.timezone);
@@ -64,14 +70,65 @@ export function HomeSectionsClient({
     [matches, territory, myFeedOnly, favoriteTeamIds, favoriteSubRegions]
   );
 
+  const allTournaments = useMemo(() => {
+    const map = new Map<string, Tournament>();
+    for (const t of tournaments) map.set(t.id, t);
+    for (const t of extraPastEvents) {
+      if (!map.has(t.id)) map.set(t.id, t);
+    }
+    return Array.from(map.values());
+  }, [tournaments, extraPastEvents]);
+
   const ongoingEvents = useMemo(() => {
-    return tournaments.filter((t) => {
+    return allTournaments.filter((t) => {
       if (territory !== 'All' && t.territory !== territory) return false;
       const hasLiveMatch = matches.some((m) => m.tournamentId === t.id && m.status === 'live');
       const rt = getTournamentRuntimeStatus(t, hasLiveMatch);
       return rt === 'live_now' || rt === 'ongoing';
     });
-  }, [tournaments, matches, territory]);
+  }, [allTournaments, matches, territory]);
+
+  const upcomingEvents = useMemo(() => {
+    return allTournaments
+      .filter((t) => {
+        if (territory !== 'All' && t.territory !== territory) return false;
+        const hasLiveMatch = matches.some((m) => m.tournamentId === t.id && m.status === 'live');
+        return getTournamentRuntimeStatus(t, hasLiveMatch) === 'upcoming';
+      })
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  }, [allTournaments, matches, territory]);
+
+  const pastEvents = useMemo(() => {
+    return allTournaments
+      .filter((t) => {
+        if (territory !== 'All' && t.territory !== territory) return false;
+        const hasLiveMatch = matches.some((m) => m.tournamentId === t.id && m.status === 'live');
+        return getTournamentRuntimeStatus(t, hasLiveMatch) === 'completed';
+      })
+      .sort((a, b) => b.endDate.localeCompare(a.endDate));
+  }, [allTournaments, matches, territory]);
+
+  const handleLoadMorePastEvents = async () => {
+    const nextLimit = pastEventsLimit + 10;
+    setPastEventsLimit(nextLimit);
+    if (nextLimit > pastEvents.length && hasMorePastApi && !loadingPast) {
+      setLoadingPast(true);
+      try {
+        const nextPage = pastPage + 1;
+        const res = await fetch(`/api/events?type=completed&page=${nextPage}`);
+        if (res.ok) {
+          const data = (await res.json()) as { events?: Tournament[]; hasMore?: boolean };
+          if (data.events && data.events.length > 0) {
+            setExtraPastEvents((prev) => [...prev, ...data.events!]);
+          }
+          setPastPage(nextPage);
+          setHasMorePastApi(Boolean(data.hasMore));
+        }
+      } finally {
+        setLoadingPast(false);
+      }
+    }
+  };
 
   const renderMatchRow = (m: Match) => {
     const teamA = teamById.get(m.teamAId);
@@ -168,7 +225,11 @@ export function HomeSectionsClient({
             <button
               key={t}
               type="button"
-              onClick={() => setTerritory(t)}
+              onClick={() => {
+                setTerritory(t);
+                setUpcomingEventsLimit(5);
+                setPastEventsLimit(5);
+              }}
               className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer ${
                 territory === t
                   ? 'bg-[#FF4655] text-white'
@@ -300,6 +361,177 @@ export function HomeSectionsClient({
           )}
         </div>
       </section>
+
+      {/* Section 4: Upcoming (Future) Events */}
+      {upcomingEvents.length > 0 && (
+        <section className="pt-8 border-t border-[var(--border-hairline)]">
+          <div className="flex items-center justify-between gap-2 mb-5 sm:mb-6">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)]">
+              Upcoming Events
+            </h2>
+            <span className="text-xs font-mono tabular-nums text-[var(--text-secondary)]">
+              Showing {Math.min(upcomingEventsLimit, upcomingEvents.length)} of {upcomingEvents.length}
+            </span>
+          </div>
+
+          <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+            {upcomingEvents.slice(0, upcomingEventsLimit).map((ev) => (
+              <Link
+                key={ev.id}
+                href={`/tournaments/${ev.slug}`}
+                className="group tactical-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-4 px-4 sm:px-5 hover:bg-[var(--bg-elevated)]"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[#FF4655] truncate">
+                    {ev.name}
+                  </div>
+                  <div className="text-xs text-[var(--text-secondary)] flex flex-wrap items-center gap-2">
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded border ${TERRITORY_COLORS[ev.territory].badge}`}>
+                      {ev.territory} · {ev.subRegion}
+                    </span>
+                    <span className="tabular-nums">
+                      {formatDateRange(ev.startDate, ev.endDate, timezone, isClient)}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 text-xs shrink-0">
+                  {ev.prizePoolUsd > 0 && (
+                    <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+                      {formatUsd(ev.prizePoolUsd)}
+                    </span>
+                  )}
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          {(upcomingEvents.length > upcomingEventsLimit || upcomingEventsLimit > 5) && (
+            <div className="mt-4 mb-10 flex flex-wrap items-center gap-2">
+              {upcomingEvents.length > upcomingEventsLimit && (
+                <button
+                  type="button"
+                  onClick={() => setUpcomingEventsLimit((l) => l + 10)}
+                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] hover:border-[#FF4655]/50 text-xs font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <ChevronDown className="w-3.5 h-3.5 text-[#FF4655]" />
+                  Show more future events (+{Math.min(10, upcomingEvents.length - upcomingEventsLimit)})
+                  <span className="font-mono tabular-nums text-[var(--text-secondary)]">
+                    ({upcomingEvents.length - upcomingEventsLimit} left)
+                  </span>
+                </button>
+              )}
+              {upcomingEvents.length > upcomingEventsLimit && (
+                <button
+                  type="button"
+                  onClick={() => setUpcomingEventsLimit(upcomingEvents.length)}
+                  className="min-h-[44px] px-4 py-2.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                >
+                  Show all ({upcomingEvents.length})
+                </button>
+              )}
+              {upcomingEventsLimit > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setUpcomingEventsLimit(5)}
+                  className="min-h-[44px] px-4 py-2.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <ChevronUp className="w-3.5 h-3.5" />
+                  Collapse
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Section 5: Past / Completed Events */}
+      {pastEvents.length > 0 && (
+        <section className="pt-8 border-t border-[var(--border-hairline)]">
+          <div className="flex items-center justify-between gap-2 mb-5 sm:mb-6">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.015em] leading-snug text-[var(--text-primary)]">
+              Past Events
+            </h2>
+            <span className="text-xs font-mono tabular-nums text-[var(--text-secondary)]">
+              Showing {Math.min(pastEventsLimit, pastEvents.length)} of {pastEvents.length}
+              {hasMorePastApi ? '+' : ''}
+            </span>
+          </div>
+
+          <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+            {pastEvents.slice(0, pastEventsLimit).map((ev) => (
+              <Link
+                key={ev.id}
+                href={`/tournaments/${ev.slug}`}
+                className="group tactical-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-4 px-4 sm:px-5 hover:bg-[var(--bg-elevated)]"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[#FF4655] truncate">
+                    {ev.name}
+                  </div>
+                  <div className="text-xs text-[var(--text-secondary)] flex flex-wrap items-center gap-2">
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded border ${TERRITORY_COLORS[ev.territory].badge}`}>
+                      {ev.territory} · {ev.subRegion}
+                    </span>
+                    <span className="tabular-nums">
+                      {formatDateRange(ev.startDate, ev.endDate, timezone, isClient)}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 text-xs shrink-0">
+                  {ev.prizePoolUsd > 0 && (
+                    <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+                      {formatUsd(ev.prizePoolUsd)}
+                    </span>
+                  )}
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          {(pastEvents.length > pastEventsLimit || hasMorePastApi || pastEventsLimit > 5) && (
+            <div className="mt-4 mb-10 flex flex-wrap items-center gap-2">
+              {(pastEvents.length > pastEventsLimit || hasMorePastApi) && (
+                <button
+                  type="button"
+                  disabled={loadingPast}
+                  onClick={() => void handleLoadMorePastEvents()}
+                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] hover:border-[#FF4655]/50 text-xs font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {loadingPast ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FF4655]" />
+                      Loading past events...
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-3.5 h-3.5 text-[#FF4655]" />
+                      Show more past events (+10)
+                      {pastEvents.length > pastEventsLimit && (
+                        <span className="font-mono tabular-nums text-[var(--text-secondary)]">
+                          ({pastEvents.length - pastEventsLimit}
+                          {hasMorePastApi ? '+' : ''} left)
+                        </span>
+                      )}
+                    </>
+                  )}
+                </button>
+              )}
+              {pastEventsLimit > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setPastEventsLimit(5)}
+                  className="min-h-[44px] px-4 py-2.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <ChevronUp className="w-3.5 h-3.5" />
+                  Collapse
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

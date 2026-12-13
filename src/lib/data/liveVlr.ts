@@ -1,4 +1,5 @@
 import { classifyTournamentMeta } from '@/lib/connectors/normalizer';
+import { fetchVlrEventsBatch } from '@/lib/connectors/vlrEvents';
 import { getAgentMeta } from '@/lib/agents';
 import { toSlug } from '@/lib/slug';
 import { normalizeVlrImageUrl, resolveCanonicalTeam, resolveTeamTag } from '@/lib/teams';
@@ -185,6 +186,7 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
       naStatsRes,
       euStatsRes,
       apStatsRes,
+      vlrEventsBatch,
     ] = await Promise.all([
       fetchJson<{ data?: { segments?: VlrLiveOrUpcomingSegment[] } }>(`${VLR_BASE}/match?q=live_score`, 60),
       fetchJson<{ data?: { segments?: VlrLiveOrUpcomingSegment[] } }>(`${VLR_BASE}/match?q=upcoming`, 120),
@@ -199,6 +201,7 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
       fetchJson<{ data?: { segments?: VlrStatRow[] } }>(`${VLR_BASE}/stats?region=na&timespan=30`, 300),
       fetchJson<{ data?: { segments?: VlrStatRow[] } }>(`${VLR_BASE}/stats?region=eu&timespan=30`, 300),
       fetchJson<{ data?: { segments?: VlrStatRow[] } }>(`${VLR_BASE}/stats?region=ap&timespan=30`, 300),
+      fetchVlrEventsBatch().catch(() => [] as Tournament[]),
     ]);
 
     const teamMap = new Map<string, Team>();
@@ -538,6 +541,24 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
                 ]
               : [],
         });
+      }
+    }
+
+    // Merge multi-page VLR Events (enriching existing match-derived tournaments or adding new ones)
+    const byNameLower = new Map<string, Tournament>();
+    for (const existing of tournamentMap.values()) {
+      byNameLower.set(existing.name.toLowerCase(), existing);
+    }
+    for (const ev of vlrEventsBatch) {
+      const matched = byNameLower.get(ev.name.toLowerCase());
+      if (matched) {
+        if (!matched.logoUrl && ev.logoUrl) matched.logoUrl = ev.logoUrl;
+        if (!matched.prizePoolUsd && ev.prizePoolUsd) matched.prizePoolUsd = ev.prizePoolUsd;
+        if (ev.status === 'live') matched.status = 'live';
+        if (ev.venue && ev.venue !== 'Online') matched.venue = ev.venue;
+      } else if (!tournamentMap.has(ev.id)) {
+        tournamentMap.set(ev.id, ev);
+        byNameLower.set(ev.name.toLowerCase(), ev);
       }
     }
 

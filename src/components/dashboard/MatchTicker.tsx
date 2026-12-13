@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Star, ArrowUpRight, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Star, ArrowUpRight, AlertTriangle, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
 import { useAtlasStore } from '@/store/useAtlasStore';
 import {
   formatDateInTz,
@@ -25,6 +25,13 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
   const [tier, setTier] = useState<CompetitiveTier | 'All'>('All');
   const [status, setStatus] = useState<TournamentStatus | 'All'>('All');
   const [myFeedOnly, setMyFeedOnly] = useState(false);
+  const [upcomingLimit, setUpcomingLimit] = useState(15);
+  const [resultsLimit, setResultsLimit] = useState(15);
+
+  const resetSlices = () => {
+    setUpcomingLimit(15);
+    setResultsLimit(15);
+  };
 
   const isClient = useIsClient();
   const timezone = useAtlasStore((s) => s.timezone);
@@ -106,7 +113,10 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setMyFeedOnly((p) => !p)}
+            onClick={() => {
+              setMyFeedOnly((p) => !p);
+              resetSlices();
+            }}
             className={`flex items-center gap-1 px-2.5 h-8 rounded border text-xs font-medium transition-colors cursor-pointer ${
               myFeedOnly
                 ? 'bg-[#FF4655]/10 border-[#FF4655]/40 text-[#FF4655]'
@@ -122,7 +132,10 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
               <button
                 key={s}
                 type="button"
-                onClick={() => setStatus(s)}
+                onClick={() => {
+                  setStatus(s);
+                  resetSlices();
+                }}
                 className={`px-2.5 py-1 rounded capitalize transition-colors cursor-pointer ${
                   status === s
                     ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
@@ -138,7 +151,10 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={territory}
-            onChange={(e) => setTerritory(e.target.value as Territory | 'All')}
+            onChange={(e) => {
+              setTerritory(e.target.value as Territory | 'All');
+              resetSlices();
+            }}
             aria-label="Filter by territory"
             className="h-8 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded px-2.5 text-xs text-[var(--text-primary)] focus:outline-none cursor-pointer"
           >
@@ -152,7 +168,10 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
 
           <select
             value={tier}
-            onChange={(e) => setTier(e.target.value as CompetitiveTier | 'All')}
+            onChange={(e) => {
+              setTier(e.target.value as CompetitiveTier | 'All');
+              resetSlices();
+            }}
             aria-label="Filter by tier"
             className="h-8 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded px-2.5 text-xs text-[var(--text-primary)] focus:outline-none cursor-pointer"
           >
@@ -186,17 +205,35 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
           </button>
         </div>
       ) : (
-        grouped.map((group) => (
+        grouped.map((group) => {
+          const limit =
+            group.key === 'live'
+              ? group.items.length
+              : group.key === 'upcoming'
+              ? upcomingLimit
+              : resultsLimit;
+          const visibleItems = group.items.slice(0, limit);
+          const remaining = Math.max(0, group.items.length - visibleItems.length);
+          const isExpanded = group.key !== 'live' && limit > 15;
+
+          return (
           <section key={group.key} className="mt-8">
-            <div className="flex items-center gap-2 mb-3">
-              {group.key === 'live' && <span className="radar-dot" />}
-              <h3 className="text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                {group.label} <span className="text-sm font-normal text-[var(--text-secondary)]">({group.items.length})</span>
-              </h3>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2">
+                {group.key === 'live' && <span className="radar-dot" />}
+                <h3 className="text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                  {group.label}
+                </h3>
+              </div>
+              <span className="text-xs font-mono tabular-nums text-[var(--text-secondary)]">
+                {group.key === 'live'
+                  ? `${group.items.length} live`
+                  : `Showing ${visibleItems.length} of ${group.items.length}`}
+              </span>
             </div>
 
             <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
-              {group.items.map((m) => {
+              {visibleItems.map((m) => {
                 const teamA = teamById.get(m.teamAId);
                 const teamB = teamById.get(m.teamBId);
                 const tourney = tournamentById.get(m.tournamentId);
@@ -296,8 +333,45 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
                 );
               })}
             </div>
+
+            {(remaining > 0 || isExpanded) && (
+              <div className="mt-4 mb-10 flex flex-wrap items-center gap-2">
+                {remaining > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      group.key === 'upcoming'
+                        ? setUpcomingLimit((l) => l + 15)
+                        : setResultsLimit((l) => l + 15)
+                    }
+                    className="flex-1 min-h-[44px] px-4 py-2.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] hover:border-[#FF4655]/50 text-xs font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <ChevronDown className="w-3.5 h-3.5 text-[#FF4655]" />
+                    {group.key === 'upcoming'
+                      ? `Show more upcoming matches (+${Math.min(15, remaining)})`
+                      : `Show more results (+${Math.min(15, remaining)})`}
+                    <span className="font-mono tabular-nums text-[var(--text-secondary)]">
+                      ({remaining} left)
+                    </span>
+                  </button>
+                )}
+                {isExpanded && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      group.key === 'upcoming' ? setUpcomingLimit(15) : setResultsLimit(15)
+                    }
+                    className="min-h-[44px] px-4 py-2.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <ChevronUp className="w-3.5 h-3.5" />
+                    Collapse
+                  </button>
+                )}
+              </div>
+            )}
           </section>
-        ))
+          );
+        })
       )}
     </div>
   );

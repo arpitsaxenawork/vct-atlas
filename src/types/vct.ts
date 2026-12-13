@@ -120,6 +120,7 @@ export interface Tournament {
   isLan: boolean;
   venue: string; // e.g. "Ginásio do Ibirapuera, São Paulo" or "Online"
   prizePoolUsd: number;
+  logoUrl?: string;
   payouts: PayoutRow[];
   format: BracketFormat;
   matchFormatSummary: string; // e.g., "Bo3 / Bo5 Finals"
