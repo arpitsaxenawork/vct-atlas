@@ -83,7 +83,15 @@ export function BracketEngine({ tournament, teams }: BracketEngineProps) {
             </span>
           </div>
           <SpoilerMask spoilerKey={`br-${m.id}-a`} placeholder="-">
-            <span className="font-mono tabular-nums font-bold">
+            <span
+              className={`font-mono tabular-nums font-bold ${
+                m.status === 'completed' && m.winnerId
+                  ? m.winnerId === teamA?.id
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                  : ''
+              }`}
+            >
               {m.status === 'upcoming' ? '-' : m.scoreA ?? 0}
             </span>
           </SpoilerMask>
@@ -105,7 +113,15 @@ export function BracketEngine({ tournament, teams }: BracketEngineProps) {
             </span>
           </div>
           <SpoilerMask spoilerKey={`br-${m.id}-b`} placeholder="-">
-            <span className="font-mono tabular-nums font-bold">
+            <span
+              className={`font-mono tabular-nums font-bold ${
+                m.status === 'completed' && m.winnerId
+                  ? m.winnerId === teamB?.id
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                  : ''
+              }`}
+            >
               {m.status === 'upcoming' ? '-' : m.scoreB ?? 0}
             </span>
           </SpoilerMask>

@@ -40,6 +40,7 @@ export function TournamentDetailClient({
 }: TournamentDetailClientProps) {
   const isClient = useIsClient();
   const timezone = useAtlasStore((s) => s.timezone);
+  const spoilerFreeMode = useAtlasStore((s) => s.spoilerFreeMode);
 
   const hasLiveMatch = matches.some((m) => m.status === 'live');
   const rtStatus = getTournamentRuntimeStatus(tournament, hasLiveMatch);
@@ -139,6 +140,9 @@ export function TournamentDetailClient({
             matches.map((m) => {
               const teamA = teamById.get(m.teamAId);
               const teamB = teamById.get(m.teamBId);
+              const aWon = m.status === 'completed' && m.scoreA > m.scoreB;
+              const bWon = m.status === 'completed' && m.scoreB > m.scoreA;
+              const maskNames = spoilerFreeMode && m.status === 'completed';
               return (
                 <Link
                   key={m.id}
@@ -151,16 +155,44 @@ export function TournamentDetailClient({
                     </span>
                     <div className="flex items-center gap-2 min-w-0">
                       <TeamLogo team={teamA} fallbackLabel={m.teamAId} size="sm" />
-                      <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                      <span
+                        className={`text-xs truncate ${
+                          !maskNames && aWon
+                            ? 'font-bold text-[var(--text-primary)]'
+                            : !maskNames && bWon
+                            ? 'font-medium text-[var(--text-secondary)] opacity-75'
+                            : 'font-semibold text-[var(--text-primary)]'
+                        }`}
+                      >
                         {teamA?.name ?? m.teamAId}
                       </span>
                       <SpoilerMask spoilerKey={`tm-${m.id}`} placeholder="vs">
                         <span className="font-mono tabular-nums text-xs font-bold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
-                          {m.status === 'upcoming' ? 'vs' : `${m.scoreA} : ${m.scoreB}`}
+                          {m.status === 'upcoming' ? (
+                            'vs'
+                          ) : (
+                            <>
+                              <span className={aWon ? 'text-emerald-600 dark:text-emerald-400' : bWon ? 'text-rose-600 dark:text-rose-400' : ''}>
+                                {m.scoreA}
+                              </span>
+                              <span className="text-[var(--text-secondary)] mx-1">:</span>
+                              <span className={bWon ? 'text-emerald-600 dark:text-emerald-400' : aWon ? 'text-rose-600 dark:text-rose-400' : ''}>
+                                {m.scoreB}
+                              </span>
+                            </>
+                          )}
                         </span>
                       </SpoilerMask>
                       <TeamLogo team={teamB} fallbackLabel={m.teamBId} size="sm" />
-                      <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                      <span
+                        className={`text-xs truncate ${
+                          !maskNames && bWon
+                            ? 'font-bold text-[var(--text-primary)]'
+                            : !maskNames && aWon
+                            ? 'font-medium text-[var(--text-secondary)] opacity-75'
+                            : 'font-semibold text-[var(--text-primary)]'
+                        }`}
+                      >
                         {teamB?.name ?? m.teamBId}
                       </span>
                     </div>

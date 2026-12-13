@@ -1,4 +1,5 @@
 import { toSlug } from './slug';
+import { normalizeMediaUrl } from './media';
 
 export interface CanonicalTeamMeta {
   tag: string;
@@ -78,18 +79,5 @@ export function resolveTeamTag(name: string): string {
 }
 
 export function normalizeVlrImageUrl(raw?: string): string | undefined {
-  if (!raw) return undefined;
-  const trimmed = raw.trim();
-  if (
-    !trimmed ||
-    trimmed.includes('ph/') ||
-    trimmed.includes('/tmp/vlr.png') ||
-    trimmed.includes('default-avatar')
-  ) {
-    return undefined;
-  }
-  if (trimmed.startsWith('//')) return `https:${trimmed}`;
-  if (trimmed.startsWith('/')) return `https://www.vlr.gg${trimmed}`;
-  if (trimmed.startsWith('http')) return trimmed;
-  return undefined;
+  return normalizeMediaUrl(raw);
 }

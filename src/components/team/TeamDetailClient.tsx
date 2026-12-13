@@ -229,8 +229,13 @@ export function TeamDetailClient({
             </div>
           ) : (
             matches.map((m) => {
-              const oppId = m.teamAId === team.id ? m.teamBId : m.teamAId;
+              const isTeamA = m.teamAId === team.id;
+              const oppId = isTeamA ? m.teamBId : m.teamAId;
               const opp = teamById.get(oppId);
+              const myScore = isTeamA ? m.scoreA : m.scoreB;
+              const oppScore = isTeamA ? m.scoreB : m.scoreA;
+              const won = m.status === 'completed' && myScore > oppScore;
+              const lost = m.status === 'completed' && myScore < oppScore;
               return (
                 <Link
                   key={m.id}
@@ -247,9 +252,36 @@ export function TeamDetailClient({
                     </span>
                   </div>
                   <SpoilerMask spoilerKey={`tm-m-${m.id}`} placeholder="•-•">
-                    <span className="font-mono tabular-nums font-bold text-[var(--text-primary)] shrink-0">
-                      {m.status === 'upcoming' ? 'Upcoming' : `${m.scoreA} - ${m.scoreB}`}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {m.status === 'completed' && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                            won
+                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                              : lost
+                              ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+                              : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
+                          }`}
+                        >
+                          {won ? 'W' : lost ? 'L' : 'D'}
+                        </span>
+                      )}
+                      <span className="font-mono tabular-nums font-bold text-[var(--text-primary)]">
+                        {m.status === 'upcoming' ? (
+                          'Upcoming'
+                        ) : (
+                          <>
+                            <span className={won ? 'text-emerald-600 dark:text-emerald-400' : lost ? 'text-rose-600 dark:text-rose-400' : ''}>
+                              {myScore}
+                            </span>
+                            <span className="text-[var(--text-secondary)] mx-1">-</span>
+                            <span className={lost ? 'text-emerald-600 dark:text-emerald-400' : won ? 'text-rose-600 dark:text-rose-400' : ''}>
+                              {oppScore}
+                            </span>
+                          </>
+                        )}
+                      </span>
+                    </div>
                   </SpoilerMask>
                 </Link>
               );

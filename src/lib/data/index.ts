@@ -5,6 +5,7 @@ import { isSupabaseConfigured, supabaseSelect } from '@/lib/supabase';
 import { fetchLiveVlrEcosystem, LiveEcosystemPayload } from './liveVlr';
 import { fetchVlrMatchDetail, fetchVlrPlayerFallback } from '@/lib/connectors/vlrMatchDetail';
 import { fetchMultiLayerTeamRoster } from '@/lib/connectors/vlrTeamRoster';
+import { fetchVlrPlayerProfileRich, fetchVlrTeamLogo } from '@/lib/media';
 import { toSlug } from '@/lib/slug';
 import {
   ChampionshipPointsEntry,
@@ -364,10 +365,15 @@ export async function getTeamBySlug(slug: string): Promise<{
       (t.participatingTeams.some((p) => p.teamId === team.id) || matchTourneyIds.has(t.id))
   );
 
+  const resolvedLogo =
+    team.logoUrl ??
+    liveRoster.logoUrl ??
+    (await fetchVlrTeamLogo(team.id.startsWith('vlr-') ? team.id.replace('vlr-', '') : '', team.slug));
+
   return {
     team: {
       ...team,
-      logoUrl: team.logoUrl ?? liveRoster.logoUrl,
+      logoUrl: resolvedLogo,
       coachName: liveRoster.coachName ?? team.coachName,
       transfers: liveRoster.transfers.length > 0 ? liveRoster.transfers : team.transfers,
       recentForm: computedForm,
@@ -407,10 +413,84 @@ export async function getPlayerBySlug(slug: string): Promise<{
       p.slug.startsWith(`${clean}-`)
   );
 
-  if (!player) {
-    const idMatch = clean.match(/-(\d+)$/);
-    if (idMatch?.[1]) {
-      player = (await fetchVlrPlayerFallback(idMatch[1], clean)) ?? undefined;
+  const KNOWN_VLR_PIDS: Record<string, string> = {
+    zekken: '4004',
+    tenz: '9',
+    aspas: '8480',
+    derke: '5022',
+    f0rsaken: '9801',
+    something: '17086',
+    jinggg: '7378',
+    chronicle: '458',
+    alfajer: '9810',
+    alfa: '9810',
+    yay: '881',
+    zmjjkk: '3520',
+    kangkang: '3520',
+    t3xture: '9196',
+    meteor: '13039',
+    mako: '4462',
+    buzz: '804',
+    narrate: '36245',
+    jawgemo: '3993',
+    valyn: '3885',
+    trent: '15500',
+    leaf: '7873',
+    jonahp: '4581',
+    johnqt: '1265',
+    bang: '3880',
+    cryocells: '4147',
+    eeiu: '796',
+    boostio: '604',
+    asuna: '601',
+    zellsis: '729',
+    miniboo: '18350',
+    benjyfishy: '29873',
+    riens: '10971',
+    wo0t: '21328',
+    boo: '1144',
+    crashies: '4',
+    kaajak: '9554',
+    boaster: '438',
+    leo: '1380',
+    less: '8447',
+    pancada: '683',
+    saadhak: '727',
+    keznit: '2462',
+    oxy: '18796',
+    demon1: '26171',
+    ethan: '11225',
+    s0m: '4164',
+    fns: '817',
+    mada: '5132',
+    brawk: '2172',
+  };
+
+  const idMatch = clean.match(/-(\d+)$/);
+  const playerIdPid = player?.id.match(/^p-(\d+)$/)?.[1];
+  const vlrPid = idMatch?.[1] || playerIdPid || KNOWN_VLR_PIDS[clean];
+
+  if (!player && vlrPid) {
+    player = (await fetchVlrPlayerFallback(vlrPid, clean)) ?? undefined;
+  }
+
+  if (player && vlrPid) {
+    const rich = await fetchVlrPlayerProfileRich(vlrPid, clean);
+    if (rich) {
+      player = {
+        ...player,
+        ign: rich.ign || player.ign,
+        realName: rich.realName || player.realName,
+        avatarUrl: rich.avatarUrl || player.avatarUrl,
+        countryCode: rich.countryCode || player.countryCode,
+        nationality: rich.nationality || player.nationality,
+        socials: rich.socials ?? player.socials,
+        teamHistory: rich.teamHistory && rich.teamHistory.length > 0 ? rich.teamHistory : player.teamHistory,
+        agentPool:
+          player.agentPool.length > 0
+            ? player.agentPool
+            : rich.agentPool ?? [],
+      };
     }
   }
 

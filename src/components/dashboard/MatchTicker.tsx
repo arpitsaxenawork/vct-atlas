@@ -28,6 +28,7 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
 
   const isClient = useIsClient();
   const timezone = useAtlasStore((s) => s.timezone);
+  const spoilerFreeMode = useAtlasStore((s) => s.spoilerFreeMode);
   const favoriteTeamIds = useAtlasStore((s) => s.favoriteTeamIds);
   const favoriteSubRegions = useAtlasStore((s) => s.favoriteSubRegions);
 
@@ -201,6 +202,7 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
                 const tourney = tournamentById.get(m.tournamentId);
                 const aWon = m.status === 'completed' && m.scoreA > m.scoreB;
                 const bWon = m.status === 'completed' && m.scoreB > m.scoreA;
+                const maskNames = spoilerFreeMode && m.status === 'completed';
 
                 return (
                   <Link
@@ -230,9 +232,11 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
                       <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
                         <span
                           className={`text-sm truncate text-right ${
-                            aWon
+                            !maskNames && aWon
                               ? 'font-bold text-[var(--text-primary)]'
-                              : 'font-medium text-[var(--text-secondary)]'
+                              : !maskNames && bWon
+                              ? 'font-medium text-[var(--text-secondary)] opacity-75'
+                              : 'font-semibold text-[var(--text-primary)]'
                           }`}
                         >
                           {teamA?.name ?? m.teamAId}
@@ -242,7 +246,19 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
 
                       <SpoilerMask spoilerKey={`mt-${m.id}`} placeholder="• : •">
                         <span className="px-2.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono tabular-nums text-xs font-bold text-[var(--text-primary)] shrink-0">
-                          {m.status === 'upcoming' ? 'vs' : `${m.scoreA} : ${m.scoreB}`}
+                          {m.status === 'upcoming' ? (
+                            'vs'
+                          ) : (
+                            <>
+                              <span className={aWon ? 'text-emerald-600 dark:text-emerald-400' : bWon ? 'text-rose-600 dark:text-rose-400' : ''}>
+                                {m.scoreA}
+                              </span>
+                              <span className="text-[var(--text-secondary)] mx-1">:</span>
+                              <span className={bWon ? 'text-emerald-600 dark:text-emerald-400' : aWon ? 'text-rose-600 dark:text-rose-400' : ''}>
+                                {m.scoreB}
+                              </span>
+                            </>
+                          )}
                         </span>
                       </SpoilerMask>
 
@@ -250,9 +266,11 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
                         <TeamLogo team={teamB} fallbackLabel={m.teamBId} size="sm" />
                         <span
                           className={`text-sm truncate ${
-                            bWon
+                            !maskNames && bWon
                               ? 'font-bold text-[var(--text-primary)]'
-                              : 'font-medium text-[var(--text-secondary)]'
+                              : !maskNames && aWon
+                              ? 'font-medium text-[var(--text-secondary)] opacity-75'
+                              : 'font-semibold text-[var(--text-primary)]'
                           }`}
                         >
                           {teamB?.name ?? m.teamBId}

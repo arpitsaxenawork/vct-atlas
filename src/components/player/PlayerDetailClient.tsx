@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Star, Award, Swords, Map as MapIcon } from 'lucide-react';
+import { Star, Award, Swords, Map as MapIcon, ExternalLink } from 'lucide-react';
 import {
   BarChart,
   Bar,
@@ -34,7 +34,7 @@ export function PlayerDetailClient({
   tournaments,
   teams,
 }: PlayerDetailClientProps) {
-  const [timeframe, setTimeframe] = useState<'30d' | '60d' | '90d'>('30d');
+  const [timeframe, setTimeframe] = useState<'30d' | '60d' | '90d' | 'all'>('30d');
   const [tierFilter, setTierFilter] = useState<'All' | 'LAN' | 'Regional'>('All');
 
   const favoritePlayerIds = useAtlasStore((s) => s.favoritePlayerIds);
@@ -48,6 +48,7 @@ export function PlayerDetailClient({
     let mult = 1;
     if (timeframe === '60d') mult *= 0.99;
     if (timeframe === '90d') mult *= 0.98;
+    if (timeframe === 'all') mult *= 0.97;
     if (tierFilter === 'LAN') mult *= 0.97;
 
     return {
@@ -130,7 +131,50 @@ export function PlayerDetailClient({
                     </Link>
                   </>
                 )}
+                {player.earningsUsd !== undefined && player.earningsUsd > 0 && (
+                  <>
+                    <span>·</span>
+                    <span className="font-mono tabular-nums text-[var(--text-primary)]">
+                      ${player.earningsUsd.toLocaleString('en-US')} Winnings
+                    </span>
+                  </>
+                )}
               </div>
+
+              {player.socials && (player.socials.twitter || player.socials.twitch || player.socials.vlr) && (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {player.socials.twitter && (
+                    <a
+                      href={player.socials.twitter}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    >
+                      X / Twitter <ExternalLink className="w-2.5 h-2.5" />
+                    </a>
+                  )}
+                  {player.socials.twitch && (
+                    <a
+                      href={player.socials.twitch}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    >
+                      Twitch <ExternalLink className="w-2.5 h-2.5" />
+                    </a>
+                  )}
+                  {player.socials.vlr && (
+                    <a
+                      href={player.socials.vlr}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    >
+                      VLR.gg <ExternalLink className="w-2.5 h-2.5" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -189,9 +233,10 @@ export function PlayerDetailClient({
               onChange={(e) => setTimeframe(e.target.value as typeof timeframe)}
               className="h-8 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded px-2.5 text-[var(--text-primary)] focus:outline-none"
             >
-              <option value="30d">Last 30d</option>
-              <option value="60d">Last 60d</option>
-              <option value="90d">Last 90d</option>
+              <option value="30d">Last 30 Days</option>
+              <option value="60d">Last 60 Days</option>
+              <option value="90d">Last 90 Days</option>
+              <option value="all">All Time</option>
             </select>
             <select
               value={tierFilter}
@@ -364,6 +409,13 @@ export function PlayerDetailClient({
               const tA = teamById.get(m.teamAId);
               const tB = teamById.get(m.teamBId);
               const tourney = tourneyById.get(m.tournamentId);
+              const isPlayerTeamA = team ? m.teamAId === team.id : m.teamAId === player.currentTeamId;
+              const opp = isPlayerTeamA ? tB : tA;
+              const oppId = isPlayerTeamA ? m.teamBId : m.teamAId;
+              const myScore = isPlayerTeamA ? m.scoreA : m.scoreB;
+              const oppScore = isPlayerTeamA ? m.scoreB : m.scoreA;
+              const won = m.status === 'completed' && myScore > oppScore;
+              const lost = m.status === 'completed' && myScore < oppScore;
               return (
                 <Link
                   key={m.id}
@@ -371,18 +423,45 @@ export function PlayerDetailClient({
                   className="tactical-row flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)] text-xs"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <TeamLogo team={tA} fallbackLabel={m.teamAId} size="sm" />
+                    <TeamLogo team={opp} fallbackLabel={oppId} size="sm" />
                     <span className="font-semibold text-[var(--text-primary)] truncate">
-                      {tA?.name ?? m.teamAId} vs {tB?.name ?? m.teamBId}
+                      vs {opp?.name ?? oppId}
                     </span>
                     <span className="text-[var(--text-secondary)] hidden sm:inline truncate">
                       · {tourney?.shortName} · {m.roundLabel}
                     </span>
                   </div>
                   <SpoilerMask spoilerKey={`pm-${m.id}`} placeholder="•-•">
-                    <span className="font-mono tabular-nums font-bold text-[var(--text-primary)] shrink-0">
-                      {m.status === 'upcoming' ? 'Upcoming' : `${m.scoreA} - ${m.scoreB}`}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {m.status === 'completed' && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                            won
+                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                              : lost
+                              ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+                              : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
+                          }`}
+                        >
+                          {won ? 'W' : lost ? 'L' : 'D'}
+                        </span>
+                      )}
+                      <span className="font-mono tabular-nums font-bold text-[var(--text-primary)]">
+                        {m.status === 'upcoming' ? (
+                          'Upcoming'
+                        ) : (
+                          <>
+                            <span className={won ? 'text-emerald-600 dark:text-emerald-400' : lost ? 'text-rose-600 dark:text-rose-400' : ''}>
+                              {myScore}
+                            </span>
+                            <span className="text-[var(--text-secondary)] mx-1">-</span>
+                            <span className={lost ? 'text-emerald-600 dark:text-emerald-400' : won ? 'text-rose-600 dark:text-rose-400' : ''}>
+                              {oppScore}
+                            </span>
+                          </>
+                        )}
+                      </span>
+                    </div>
                   </SpoilerMask>
                 </Link>
               );

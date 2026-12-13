@@ -33,7 +33,11 @@ export function MatchDetailClient({
   );
   const isClient = useIsClient();
   const timezone = useAtlasStore((s) => s.timezone);
+  const spoilerFreeMode = useAtlasStore((s) => s.spoilerFreeMode);
   const statusMeta = STATUS_STYLES[match.status];
+  const aWon = match.status === 'completed' && match.scoreA > match.scoreB;
+  const bWon = match.status === 'completed' && match.scoreB > match.scoreA;
+  const maskNames = spoilerFreeMode && match.status === 'completed';
 
   const playerById = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const activeMap = typeof selectedMapIdx === 'number' ? match.maps[selectedMapIdx] : undefined;
@@ -221,7 +225,15 @@ export function MatchDetailClient({
               className="flex items-center justify-center md:justify-end gap-3 group"
             >
               <div className="text-right">
-                <div className="text-base sm:text-lg font-bold text-[var(--text-primary)] group-hover:text-[#FF4655]">
+                <div
+                  className={`text-base sm:text-lg group-hover:text-[#FF4655] ${
+                    !maskNames && aWon
+                      ? 'font-bold text-[var(--text-primary)]'
+                      : !maskNames && bWon
+                      ? 'font-medium text-[var(--text-secondary)] opacity-75'
+                      : 'font-bold text-[var(--text-primary)]'
+                  }`}
+                >
                   {teamA.name}
                 </div>
                 <div className="text-xs text-[var(--text-secondary)]">{teamA.subRegion}</div>
@@ -243,7 +255,19 @@ export function MatchDetailClient({
           <div className="flex flex-col items-center justify-center">
             <SpoilerMask spoilerKey={`match-hero-${match.id}`} placeholder="• : •">
               <div className="text-2xl sm:text-3xl font-mono tabular-nums font-black text-[var(--text-primary)]">
-                {match.status === 'upcoming' ? 'VS' : `${match.scoreA} : ${match.scoreB}`}
+                {match.status === 'upcoming' ? (
+                  'VS'
+                ) : (
+                  <>
+                    <span className={aWon ? 'text-emerald-600 dark:text-emerald-400' : bWon ? 'text-rose-600 dark:text-rose-400' : ''}>
+                      {match.scoreA}
+                    </span>
+                    <span className="text-[var(--text-secondary)] mx-1.5">:</span>
+                    <span className={bWon ? 'text-emerald-600 dark:text-emerald-400' : aWon ? 'text-rose-600 dark:text-rose-400' : ''}>
+                      {match.scoreB}
+                    </span>
+                  </>
+                )}
               </div>
             </SpoilerMask>
             <div className="text-[11px] font-mono uppercase text-[var(--text-secondary)] mt-1">
@@ -258,7 +282,15 @@ export function MatchDetailClient({
             >
               <TeamBadge team={teamB} size="lg" />
               <div>
-                <div className="text-base sm:text-lg font-bold text-[var(--text-primary)] group-hover:text-[#FF4655]">
+                <div
+                  className={`text-base sm:text-lg group-hover:text-[#FF4655] ${
+                    !maskNames && bWon
+                      ? 'font-bold text-[var(--text-primary)]'
+                      : !maskNames && aWon
+                      ? 'font-medium text-[var(--text-secondary)] opacity-75'
+                      : 'font-bold text-[var(--text-primary)]'
+                  }`}
+                >
                   {teamB.name}
                 </div>
                 <div className="text-xs text-[var(--text-secondary)]">{teamB.subRegion}</div>
@@ -334,20 +366,58 @@ export function MatchDetailClient({
             >
               Overall
             </button>
-            {match.maps.map((m, idx) => (
-              <button
-                key={m.mapNumber}
-                type="button"
-                onClick={() => setSelectedMapIdx(idx)}
-                className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
-                  selectedMapIdx === idx
-                    ? 'bg-[#FF4655] text-white'
-                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-hairline)]'
-                }`}
-              >
-                {m.mapName} ({m.scoreA}-{m.scoreB})
-              </button>
-            ))}
+            {match.maps.map((m, idx) => {
+              const mapAWon = m.scoreA > m.scoreB;
+              const mapBWon = m.scoreB > m.scoreA;
+              const isActive = selectedMapIdx === idx;
+              return (
+                <button
+                  key={m.mapNumber}
+                  type="button"
+                  onClick={() => setSelectedMapIdx(idx)}
+                  className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 ${
+                    isActive
+                      ? 'bg-[#FF4655] text-white'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-hairline)]'
+                  }`}
+                >
+                  <span>{m.mapName}</span>
+                  <SpoilerMask spoilerKey={`match-maptab-${match.id}-${m.mapNumber}`} placeholder="•-•">
+                    <span className="font-mono tabular-nums">
+                      (
+                      <span
+                        className={
+                          isActive
+                            ? ''
+                            : mapAWon
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : mapBWon
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : ''
+                        }
+                      >
+                        {m.scoreA}
+                      </span>
+                      -
+                      <span
+                        className={
+                          isActive
+                            ? ''
+                            : mapBWon
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : mapAWon
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : ''
+                        }
+                      >
+                        {m.scoreB}
+                      </span>
+                      )
+                    </span>
+                  </SpoilerMask>
+                </button>
+              );
+            })}
           </div>
 
           <div className="p-4 space-y-5">

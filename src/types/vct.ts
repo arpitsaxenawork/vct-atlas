@@ -213,6 +213,12 @@ export interface Player {
   age: number;
   currentTeamId: string;
   roles: PlayerRole[];
+  socials?: {
+    twitter?: string;
+    twitch?: string;
+    vlr?: string;
+  };
+  earningsUsd?: number;
   rating: number;
   acs: number;
   kd: number;
