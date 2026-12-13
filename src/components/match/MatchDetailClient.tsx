@@ -11,6 +11,51 @@ import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 import { AgentIcon } from '@/components/ui/AgentIcon';
 import { SpoilerMask } from '@/components/layout/SpoilerMask';
 
+type ScoreboardSortKey =
+  | 'rating'
+  | 'acs'
+  | 'kills'
+  | 'deaths'
+  | 'assists'
+  | 'kdDiff'
+  | 'kast'
+  | 'adr'
+  | 'hsPct'
+  | 'fk'
+  | 'fd'
+  | 'fkDiff';
+
+type SortDirection = 'desc' | 'asc';
+
+function getStatValue(row: PlayerMatchStatLine, key: ScoreboardSortKey): number {
+  switch (key) {
+    case 'rating':
+      return row.rating;
+    case 'acs':
+      return row.acs;
+    case 'kills':
+      return row.kills;
+    case 'deaths':
+      return row.deaths;
+    case 'assists':
+      return row.assists;
+    case 'kdDiff':
+      return row.kills - row.deaths;
+    case 'kast':
+      return row.kast;
+    case 'adr':
+      return row.adr;
+    case 'hsPct':
+      return row.hsPct;
+    case 'fk':
+      return row.fk;
+    case 'fd':
+      return row.fd;
+    case 'fkDiff':
+      return row.fk - row.fd;
+  }
+}
+
 interface MatchDetailClientProps {
   match: Match;
   tournament?: Tournament;
@@ -31,6 +76,9 @@ export function MatchDetailClient({
   const [selectedMapIdx, setSelectedMapIdx] = useState<number | 'overall'>(
     match.maps.length > 0 ? 0 : 'overall'
   );
+  const [sortKey, setSortKey] = useState<ScoreboardSortKey>('rating');
+  const [sortDir, setSortDir] = useState<SortDirection>('desc');
+  const [viewMode, setViewMode] = useState<'by_team' | 'all_players'>('by_team');
   const isClient = useIsClient();
   const timezone = useAtlasStore((s) => s.timezone);
   const spoilerFreeMode = useAtlasStore((s) => s.spoilerFreeMode);
@@ -76,79 +124,200 @@ export function MatchDetailClient({
 
   const scoreboardRows = activeMap ? activeMap.playerStats : overallStats;
 
-  const renderScoreboardTable = (team: Team | undefined, rows: PlayerMatchStatLine[]) => {
-    const teamRows = rows.filter((r) => r.teamId === team?.id).sort((a, b) => b.acs - a.acs);
-    if (teamRows.length === 0) return null;
+  const handleSort = (key: ScoreboardSortKey) => {
+    if (sortKey !== key) {
+      setSortKey(key);
+      setSortDir('desc');
+    } else if (sortDir === 'desc') {
+      setSortDir('asc');
+    } else {
+      setSortKey('rating');
+      setSortDir('desc');
+    }
+  };
+
+  const sortRows = (rows: PlayerMatchStatLine[]) => {
+    return [...rows].sort((a, b) => {
+      const valA = getStatValue(a, sortKey);
+      const valB = getStatValue(b, sortKey);
+      if (valA !== valB) {
+        return sortDir === 'desc' ? valB - valA : valA - valB;
+      }
+      return b.rating - a.rating;
+    });
+  };
+
+  const renderSortHeader = (label: string, key: ScoreboardSortKey, extraClass = '') => {
+    const active = sortKey === key;
+    return (
+      <th className={`py-2.5 px-2 text-right ${extraClass}`}>
+        <button
+          type="button"
+          onClick={() => handleSort(key)}
+          className={`inline-flex items-center justify-end gap-0.5 uppercase tracking-wider cursor-pointer transition-colors ${
+            active
+              ? 'text-[#FF4655] font-bold'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <span>{label}</span>
+          <span className="w-3 inline-block text-center text-[9px]">
+            {active ? (sortDir === 'desc' ? '▼' : '▲') : ''}
+          </span>
+        </button>
+      </th>
+    );
+  };
+
+  const colTint = (key: ScoreboardSortKey | ScoreboardSortKey[]) => {
+    const keys = Array.isArray(key) ? key : [key];
+    return keys.includes(sortKey) ? 'bg-black/[0.02] dark:bg-white/[0.02]' : '';
+  };
+
+  const renderScoreboardTable = (
+    rows: PlayerMatchStatLine[],
+    options: { team?: Team; showAllMode?: boolean }
+  ) => {
+    const { team, showAllMode = false } = options;
+    const filtered = showAllMode ? rows : rows.filter((r) => r.teamId === team?.id);
+    const sorted = sortRows(filtered);
+    if (sorted.length === 0) return null;
+
+    const kdaActive = sortKey === 'kills' || sortKey === 'deaths' || sortKey === 'assists';
 
     return (
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <TeamBadge team={team} size="sm" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            {team?.name ?? 'Team'}
-          </h3>
-        </div>
+      <div className="space-y-2.5">
+        {!showAllMode && (
+          <div className="flex items-center gap-2">
+            <TeamBadge team={team} size="sm" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              {team?.name ?? 'Team'}
+            </h3>
+          </div>
+        )}
         <div className="overflow-x-auto rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
           <table className="w-full text-xs text-left whitespace-nowrap tabular-nums">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[10px] font-mono uppercase text-[var(--text-secondary)]">
-                <th className="py-2 px-3 sticky left-0 bg-[var(--bg-elevated)] z-10">Player</th>
-                <th className="py-2 px-2">Agent</th>
-                <th className="py-2 px-2 text-right">R</th>
-                <th className="py-2 px-2 text-right">ACS</th>
-                <th className="py-2 px-2 text-right">K / D / A</th>
-                <th className="py-2 px-2 text-right">+/-</th>
-                <th className="py-2 px-2 text-right">KAST</th>
-                <th className="py-2 px-2 text-right">ADR</th>
-                <th className="py-2 px-2 text-right">HS%</th>
-                <th className="py-2 px-2 text-right">FK</th>
-                <th className="py-2 px-2 text-right">FD</th>
-                <th className="py-2 px-3 text-right">FK/FD</th>
+                {showAllMode && <th className="py-2.5 px-2.5 text-center w-9">#</th>}
+                <th className="py-2.5 px-3 sticky left-0 bg-[var(--bg-elevated)] z-10">Player</th>
+                <th className="py-2.5 px-2">Agent</th>
+                {renderSortHeader('R', 'rating')}
+                {renderSortHeader('ACS', 'acs')}
+                <th className="py-2.5 px-2 text-right">
+                  <span className="inline-flex items-center justify-end gap-0.5">
+                    {(
+                      [
+                        ['K', 'kills'],
+                        ['D', 'deaths'],
+                        ['A', 'assists'],
+                      ] as const
+                    ).map(([lbl, k], i) => {
+                      const active = sortKey === k;
+                      return (
+                        <React.Fragment key={k}>
+                          {i > 0 && <span className="opacity-40">/</span>}
+                          <button
+                            type="button"
+                            onClick={() => handleSort(k)}
+                            className={`cursor-pointer transition-colors ${
+                              active
+                                ? 'text-[#FF4655] font-bold'
+                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {lbl}
+                            {active ? (sortDir === 'desc' ? '▼' : '▲') : ''}
+                          </button>
+                        </React.Fragment>
+                      );
+                    })}
+                    {!kdaActive && <span className="w-2 inline-block" />}
+                  </span>
+                </th>
+                {renderSortHeader('+/-', 'kdDiff')}
+                {renderSortHeader('KAST', 'kast')}
+                {renderSortHeader('ADR', 'adr')}
+                {renderSortHeader('HS%', 'hsPct')}
+                {renderSortHeader('FK', 'fk')}
+                {renderSortHeader('FD', 'fd')}
+                {renderSortHeader('FK/FD', 'fkDiff', 'pr-3')}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)]">
-              {teamRows.map((row) => {
+              {sorted.map((row, idx) => {
                 const player = playerById.get(row.playerId);
+                const rowTeam = row.teamId === teamA?.id ? teamA : row.teamId === teamB?.id ? teamB : undefined;
                 const kdDiff = row.kills - row.deaths;
                 const fkDiff = row.fk - row.fd;
+                const rank = idx + 1;
+                const isBest = showAllMode && !maskNames && rank === 1;
+                const isWorst = showAllMode && !maskNames && rank === sorted.length && sorted.length >= 6;
                 const ratingClass =
-                  row.rating >= 1.15
+                  maskNames
+                    ? 'text-[var(--text-primary)]'
+                    : row.rating >= 1.15
                     ? 'text-[#0D9488] dark:text-[#18E0B9]'
                     : row.rating < 0.85
                     ? 'text-[#FF4655]'
                     : 'text-[var(--text-primary)]';
 
                 return (
-                  <tr key={`${row.teamId}-${row.playerId}`} className="tactical-row hover:bg-[var(--bg-elevated)]">
+                  <tr
+                    key={`${row.teamId}-${row.playerId}`}
+                    className={`tactical-row hover:bg-[var(--bg-elevated)] ${
+                      isBest ? 'bg-emerald-500/[0.04]' : isWorst ? 'bg-rose-500/[0.03]' : ''
+                    }`}
+                  >
+                    {showAllMode && (
+                      <td className="py-3.5 px-2.5 text-center font-mono">
+                        <span
+                          className={
+                            isBest
+                              ? 'text-[#0D9488] dark:text-[#18E0B9] font-bold'
+                              : isWorst
+                              ? 'text-rose-600 dark:text-rose-400 opacity-80'
+                              : 'text-[var(--text-secondary)]'
+                          }
+                        >
+                          #{rank}
+                        </span>
+                      </td>
+                    )}
                     <td className="py-3.5 px-3 font-semibold text-[var(--text-primary)] sticky left-0 bg-[var(--bg-surface)] z-10">
-                      {player ? (
-                        <Link href={`/players/${player.slug}`} className="inline-flex items-center gap-2 hover:text-[#FF4655]">
-                          <PlayerAvatar player={player} size="sm" />
-                          <span>{player.ign}</span>
-                        </Link>
-                      ) : (
-                        row.playerId
-                      )}
+                      <div className="inline-flex items-center gap-2">
+                        {showAllMode && <TeamBadge team={rowTeam} size="sm" />}
+                        {player ? (
+                          <Link href={`/players/${player.slug}`} className="inline-flex items-center gap-2 hover:text-[#FF4655]">
+                            <PlayerAvatar player={player} size="sm" />
+                            <span>{player.ign}</span>
+                          </Link>
+                        ) : (
+                          <span>{row.playerId}</span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3.5 px-2">
                       <AgentIcon name={row.agent} size="sm" showName />
                     </td>
-                    <td className={`py-3.5 px-2 text-right font-mono font-bold ${ratingClass}`}>
+                    <td className={`py-3.5 px-2 text-right font-mono font-bold ${ratingClass} ${colTint('rating')}`}>
                       {row.rating.toFixed(2)}
                     </td>
-                    <td className="py-3.5 px-2 text-right font-mono text-[var(--text-primary)]">{row.acs}</td>
-                    <td className="py-3.5 px-2 text-right font-mono text-[var(--text-secondary)]">
+                    <td className={`py-3.5 px-2 text-right font-mono text-[var(--text-primary)] ${colTint('acs')}`}>
+                      {row.acs}
+                    </td>
+                    <td className={`py-3.5 px-2 text-right font-mono text-[var(--text-secondary)] ${colTint(['kills', 'deaths', 'assists'])}`}>
                       {row.kills}/{row.deaths}/{row.assists}
                     </td>
-                    <td className="py-3.5 px-2 text-right font-mono">
+                    <td className={`py-3.5 px-2 text-right font-mono ${colTint('kdDiff')}`}>
                       {kdDiff > 0 ? `+${kdDiff}` : kdDiff}
                     </td>
-                    <td className="py-3.5 px-2 text-right font-mono">{row.kast}%</td>
-                    <td className="py-3.5 px-2 text-right font-mono">{row.adr}</td>
-                    <td className="py-3.5 px-2 text-right font-mono">{row.hsPct}%</td>
-                    <td className="py-3.5 px-2 text-right font-mono">{row.fk}</td>
-                    <td className="py-3.5 px-2 text-right font-mono">{row.fd}</td>
-                    <td className="py-3.5 px-3 text-right font-mono font-semibold">
+                    <td className={`py-3.5 px-2 text-right font-mono ${colTint('kast')}`}>{row.kast}%</td>
+                    <td className={`py-3.5 px-2 text-right font-mono ${colTint('adr')}`}>{row.adr}</td>
+                    <td className={`py-3.5 px-2 text-right font-mono ${colTint('hsPct')}`}>{row.hsPct}%</td>
+                    <td className={`py-3.5 px-2 text-right font-mono ${colTint('fk')}`}>{row.fk}</td>
+                    <td className={`py-3.5 px-2 text-right font-mono ${colTint('fd')}`}>{row.fd}</td>
+                    <td className={`py-3.5 px-3 text-right font-mono font-semibold ${colTint('fkDiff')}`}>
                       {fkDiff > 0 ? `+${fkDiff}` : fkDiff}
                     </td>
                   </tr>
@@ -354,18 +523,19 @@ export function MatchDetailClient({
       {/* Map Scoreboards (when available) */}
       {match.maps.length > 0 ? (
         <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-[var(--border-hairline)] flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSelectedMapIdx('overall')}
-              className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
-                selectedMapIdx === 'overall'
-                  ? 'bg-[#FF4655] text-white'
-                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-hairline)]'
-              }`}
-            >
-              Overall
-            </button>
+          <div className="px-4 py-2.5 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedMapIdx('overall')}
+                className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
+                  selectedMapIdx === 'overall'
+                    ? 'bg-[#FF4655] text-white'
+                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-hairline)]'
+                }`}
+              >
+                Overall
+              </button>
             {match.maps.map((m, idx) => {
               const mapAWon = m.scoreA > m.scoreB;
               const mapBWon = m.scoreB > m.scoreA;
@@ -418,6 +588,32 @@ export function MatchDetailClient({
                 </button>
               );
             })}
+            </div>
+
+            <div className="flex items-center rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setViewMode('by_team')}
+                className={`px-2.5 py-1 rounded font-medium cursor-pointer transition-colors ${
+                  viewMode === 'by_team'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                By Team
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('all_players')}
+                className={`px-2.5 py-1 rounded font-medium cursor-pointer transition-colors ${
+                  viewMode === 'all_players'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                All Players
+              </button>
+            </div>
           </div>
 
           <div className="p-4 space-y-5">
@@ -452,8 +648,18 @@ export function MatchDetailClient({
               </div>
             )}
 
-            {renderScoreboardTable(teamA, scoreboardRows)}
-            {renderScoreboardTable(teamB, scoreboardRows)}
+            <SpoilerMask spoilerKey={`sb-${match.id}`} placeholder="Scoreboard hidden in Spoiler-Free Mode — click to reveal">
+              <div className="space-y-6">
+                {viewMode === 'all_players' ? (
+                  renderScoreboardTable(scoreboardRows, { showAllMode: true })
+                ) : (
+                  <>
+                    {renderScoreboardTable(scoreboardRows, { team: teamA })}
+                    {renderScoreboardTable(scoreboardRows, { team: teamB })}
+                  </>
+                )}
+              </div>
+            </SpoilerMask>
           </div>
         </section>
       ) : (
