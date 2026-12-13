@@ -10,7 +10,6 @@ import {
   Eye,
   EyeOff,
   GitFork,
-  Globe,
   Menu,
   Moon,
   Search,
@@ -22,7 +21,6 @@ import {
   X,
 } from 'lucide-react';
 import { useAtlasStore } from '@/store/useAtlasStore';
-import { SupportedTimezone, TIMEZONE_OPTIONS } from '@/lib/formatters';
 import { CommandPalette } from './CommandPalette';
 
 const NAV_LINKS = [
@@ -47,23 +45,8 @@ export function Navbar() {
     () => false
   );
 
-  const detectedTz = useSyncExternalStore(
-    () => () => {},
-    () => {
-      try {
-        const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        return resolved ? resolved.split('/').pop()?.replace(/_/g, ' ') ?? 'Local' : 'Local';
-      } catch {
-        return 'Local';
-      }
-    },
-    () => 'Local'
-  );
-
   const spoilerFreeMode = useAtlasStore((s) => s.spoilerFreeMode);
   const toggleSpoilerFreeMode = useAtlasStore((s) => s.toggleSpoilerFreeMode);
-  const timezone = useAtlasStore((s) => s.timezone);
-  const setTimezone = useAtlasStore((s) => s.setTimezone);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -116,7 +99,7 @@ export function Navbar() {
             </nav>
           </div>
 
-          {/* Right Controls */}
+          {/* Right Controls: Search, Spoiler-Free, Light/Dark */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
@@ -147,7 +130,6 @@ export function Navbar() {
               </span>
             </button>
 
-            {/* Light / Dark Mode Switch */}
             <button
               type="button"
               onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
@@ -162,26 +144,6 @@ export function Navbar() {
               )}
             </button>
 
-            <div className="hidden sm:flex items-center gap-1 px-2 h-8 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
-              <Globe className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-              <select
-                value={timezone}
-                onChange={(e) => setTimezone(e.target.value as SupportedTimezone)}
-                aria-label="Timezone"
-                className="bg-transparent text-xs text-[var(--text-primary)] focus:outline-none cursor-pointer"
-              >
-                {TIMEZONE_OPTIONS.map((opt) => (
-                  <option
-                    key={opt.value}
-                    value={opt.value}
-                    className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                  >
-                    {opt.value === 'AUTO' ? detectedTz : opt.value}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <button
               type="button"
               onClick={() => setMobileOpen((p) => !p)}
@@ -195,7 +157,7 @@ export function Navbar() {
 
         {/* Mobile Drawer */}
         {mobileOpen && (
-          <div className="md:hidden border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-3 space-y-1">
+          <div className="md:hidden border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2.5 space-y-1">
             {NAV_LINKS.map((item) => {
               const Icon = item.icon;
               const active =
@@ -218,20 +180,6 @@ export function Navbar() {
                 </Link>
               );
             })}
-            <div className="pt-2 mt-2 border-t border-[var(--border-hairline)] flex items-center justify-between px-1 min-h-[44px] text-xs text-[var(--text-secondary)]">
-              <span>Timezone</span>
-              <select
-                value={timezone}
-                onChange={(e) => setTimezone(e.target.value as SupportedTimezone)}
-                className="bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded px-2.5 py-1.5 text-[var(--text-primary)]"
-              >
-                {TIMEZONE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.value === 'AUTO' ? `Local (${detectedTz})` : opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
         )}
       </header>

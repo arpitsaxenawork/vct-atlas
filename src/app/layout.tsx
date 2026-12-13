@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import Link from 'next/link';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
@@ -37,22 +38,24 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           >
             <Navbar />
           </Suspense>
-          <main className="flex-1 w-full max-w-[1380px] mx-auto px-3 sm:px-6 py-4 sm:py-5">
+          <main className="flex-1 w-full max-w-[1380px] mx-auto px-3 sm:px-6 py-5 sm:py-6">
             {children}
           </main>
           <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] py-3.5 px-4 sm:px-6">
             <div className="max-w-[1380px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <span className="font-semibold text-[var(--text-primary)]">VCT Atlas</span>
-                <span>·</span>
-                <span>Live VLR Feed &amp; 2027 Open Circuit</span>
+                <Link href="/tournaments" className="hover:text-[var(--text-primary)]">
+                  Events
+                </Link>
+                <Link href="/roadmap" className="hover:text-[var(--text-primary)]">
+                  Roadmap
+                </Link>
+                <Link href="/standings" className="hover:text-[var(--text-primary)]">
+                  Standings
+                </Link>
               </div>
-              <div className="tabular-nums">
-                <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] font-mono text-[10px]">
-                  Ctrl+K
-                </kbd>{' '}
-                Quick Search
-              </div>
+              <span>Data via VLR.gg</span>
             </div>
           </footer>
         </ThemeProvider>

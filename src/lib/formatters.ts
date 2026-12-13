@@ -18,7 +18,7 @@ export function resolveIanaTimezone(tz: SupportedTimezone): string | undefined {
 
 export function formatDateInTz(
   isoDate: string,
-  tz: SupportedTimezone,
+  tz: SupportedTimezone = 'AUTO',
   options: Intl.DateTimeFormatOptions = {
     month: 'short',
     day: 'numeric',
@@ -28,7 +28,13 @@ export function formatDateInTz(
 ): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return isoDate;
-  const timeZone = resolveIanaTimezone(tz);
+  // On SSR render in UTC to avoid hydration mismatch; on client auto-detect browser timezone
+  const timeZone =
+    typeof window === 'undefined'
+      ? 'UTC'
+      : tz === 'AUTO'
+      ? undefined
+      : resolveIanaTimezone(tz);
   try {
     return new Intl.DateTimeFormat('en-US', {
       ...options,
