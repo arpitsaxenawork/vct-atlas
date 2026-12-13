@@ -221,6 +221,9 @@ export interface Player {
   hsPct: number;
   fkpr: number;
   fdpr: number;
+  kpr?: number;
+  apr?: number;
+  roundsPlayed?: number;
   clutchPct: number;
   agentPool: PlayerAgentStat[];
   teamHistory: PlayerTeamHistory[];

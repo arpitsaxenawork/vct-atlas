@@ -6,8 +6,9 @@ import { ChevronRight, ExternalLink, Flame, Radio, Shield, Swords, Video } from 
 import { Match, Player, PlayerMatchStatLine, Team, Tournament } from '@/types/vct';
 import { useAtlasStore } from '@/store/useAtlasStore';
 import { formatDateInTz, STATUS_STYLES } from '@/lib/formatters';
-import { getAgentMeta } from '@/lib/agents';
 import { TeamBadge } from '@/components/ui/TeamBadge';
+import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
+import { AgentIcon } from '@/components/ui/AgentIcon';
 import { SpoilerMask } from '@/components/layout/SpoilerMask';
 
 interface MatchDetailClientProps {
@@ -103,34 +104,31 @@ export function MatchDetailClient({
             <tbody className="divide-y divide-[var(--border-hairline)]">
               {teamRows.map((row) => {
                 const player = playerById.get(row.playerId);
-                const agentMeta = getAgentMeta(row.agent);
                 const kdDiff = row.kills - row.deaths;
                 const fkDiff = row.fk - row.fd;
+                const ratingClass =
+                  row.rating >= 1.15
+                    ? 'text-[#0D9488] dark:text-[#18E0B9]'
+                    : row.rating < 0.85
+                    ? 'text-[#FF4655]'
+                    : 'text-[var(--text-primary)]';
 
                 return (
-                  <tr key={`${row.teamId}-${row.playerId}`} className="hover:bg-[var(--bg-elevated)]">
+                  <tr key={`${row.teamId}-${row.playerId}`} className="tactical-row hover:bg-[var(--bg-elevated)]">
                     <td className="py-2 px-3 font-semibold text-[var(--text-primary)] sticky left-0 bg-[var(--bg-surface)] z-10">
                       {player ? (
-                        <Link href={`/players/${player.slug}`} className="hover:text-[#FF4655]">
-                          {player.ign}
+                        <Link href={`/players/${player.slug}`} className="inline-flex items-center gap-2 hover:text-[#FF4655]">
+                          <PlayerAvatar player={player} size="sm" />
+                          <span>{player.ign}</span>
                         </Link>
                       ) : (
                         row.playerId
                       )}
                     </td>
                     <td className="py-2 px-2">
-                      <span
-                        className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border"
-                        style={{
-                          backgroundColor: `${agentMeta.accent}18`,
-                          borderColor: `${agentMeta.accent}44`,
-                          color: agentMeta.accent,
-                        }}
-                      >
-                        {row.agent}
-                      </span>
+                      <AgentIcon name={row.agent} size="sm" showName />
                     </td>
-                    <td className="py-2 px-2 text-right font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                    <td className={`py-2 px-2 text-right font-mono font-bold ${ratingClass}`}>
                       {row.rating.toFixed(2)}
                     </td>
                     <td className="py-2 px-2 text-right font-mono text-[var(--text-primary)]">{row.acs}</td>

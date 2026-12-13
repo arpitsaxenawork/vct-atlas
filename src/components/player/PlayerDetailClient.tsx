@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Star, Award, Swords } from 'lucide-react';
+import { Star, Award, Swords, Map as MapIcon } from 'lucide-react';
 import {
   BarChart,
   Bar,
@@ -14,9 +14,9 @@ import {
 } from 'recharts';
 import { Match, Player, Team, Tournament } from '@/types/vct';
 import { useAtlasStore } from '@/store/useAtlasStore';
-import { getAgentMeta } from '@/lib/agents';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
+import { AgentIcon } from '@/components/ui/AgentIcon';
 import { SpoilerMask } from '@/components/layout/SpoilerMask';
 
 interface PlayerDetailClientProps {
@@ -51,86 +51,137 @@ export function PlayerDetailClient({
     if (tierFilter === 'LAN') mult *= 0.97;
 
     return {
+      rnd: player.roundsPlayed ?? (player.agentPool.reduce((s, a) => s + a.games, 0) || 0),
       rating: (player.rating * mult).toFixed(2),
       acs: Math.round(player.acs * mult),
       kd: (player.kd * mult).toFixed(2),
       kast: Math.min(99, Math.round(player.kast)),
       adr: Math.round(player.adr * mult),
       hsPct: player.hsPct,
+      kpr: ((player.kpr ?? 0.72) * mult).toFixed(2),
+      apr: (player.apr ?? 0.25).toFixed(2),
       fkpr: (player.fkpr * mult).toFixed(2),
       fdpr: player.fdpr.toFixed(2),
       clutchPct: player.clutchPct,
     };
   }, [player, timeframe, tierFilter]);
 
+  const totalAgentGames = useMemo(
+    () => player.agentPool.reduce((s, a) => s + a.games, 0) || 1,
+    [player.agentPool]
+  );
+
   const agentChartData = player.agentPool.map((a) => ({
     agent: a.agent,
     acs: a.acs,
   }));
 
+  const mapSplits = useMemo(() => {
+    if (team?.mapStats && team.mapStats.length > 0) {
+      return team.mapStats.map((m) => ({
+        map: m.map,
+        played: m.played,
+        winPct: m.played > 0 ? Math.round((m.wins / m.played) * 100) : 0,
+        rating: Number((player.rating * (0.95 + (m.wins / Math.max(1, m.played)) * 0.1)).toFixed(2)),
+        acs: Math.round(player.acs * (0.95 + (m.wins / Math.max(1, m.played)) * 0.1)),
+      }));
+    }
+    return [];
+  }, [team, player.rating, player.acs]);
+
   return (
     <div className="max-w-5xl mx-auto space-y-10">
-      {/* 1. Player Header */}
-      <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <PlayerAvatar player={player} size="lg" />
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-[var(--text-primary)]">{player.ign}</h1>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
-                {player.countryCode}
-              </span>
-              {player.roles.map((r) => (
-                <span
-                  key={r}
-                  className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#FF4655]/10 text-[#FF4655] border border-[#FF4655]/30"
-                >
-                  {r}
+      {/* 1. Player Header with Key Career Callouts */}
+      <section className="tactical-corners rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <PlayerAvatar player={player} size="lg" />
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-bold text-[var(--text-primary)]">{player.ign}</h1>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
+                  {player.countryCode}
                 </span>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 text-xs text-[var(--text-secondary)]">
-              <span>{player.realName}</span>
-              <span>·</span>
-              <span>Age {player.age}</span>
-              <span>·</span>
-              <span>{player.nationality}</span>
-              {team && (
-                <>
-                  <span>·</span>
-                  <Link
-                    href={`/teams/${team.slug}`}
-                    className="inline-flex items-center gap-1.5 text-[var(--text-primary)] hover:text-[#FF4655] font-semibold"
+                {player.roles.map((r) => (
+                  <span
+                    key={r}
+                    className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#FF4655]/10 text-[#FF4655] border border-[#FF4655]/30"
                   >
-                    <TeamLogo team={team} size="sm" />
-                    {team.name}
-                  </Link>
-                </>
-              )}
+                    {r}
+                  </span>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 text-xs text-[var(--text-secondary)]">
+                <span>{player.realName}</span>
+                <span>·</span>
+                <span>Age {player.age}</span>
+                <span>·</span>
+                <span>{player.nationality}</span>
+                {team && (
+                  <>
+                    <span>·</span>
+                    <Link
+                      href={`/teams/${team.slug}`}
+                      className="inline-flex items-center gap-1.5 text-[var(--text-primary)] hover:text-[#FF4655] font-semibold"
+                    >
+                      <TeamLogo team={team} size="sm" />
+                      {team.name}
+                    </Link>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => toggleFavoritePlayer(player.id)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded border text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto ${
+              isFollowed
+                ? 'bg-[#FF4655]/10 border-[#FF4655]/40 text-[#FF4655]'
+                : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--text-primary)]'
+            }`}
+          >
+            <Star className={`w-3.5 h-3.5 ${isFollowed ? 'fill-[#FF4655]' : ''}`} />
+            {isFollowed ? 'Following' : 'Follow'}
+          </button>
+        </div>
+
+        {/* Career Callout Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-[var(--border-hairline)] tabular-nums">
+          <div className="rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-3 py-2">
+            <div className="text-[10px] font-mono uppercase text-[var(--text-secondary)]">Rating 2.0</div>
+            <div className="text-lg font-mono font-bold text-[#0D9488] dark:text-[#18E0B9]">
+              {filteredStats.rating}
+            </div>
+          </div>
+          <div className="rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-3 py-2">
+            <div className="text-[10px] font-mono uppercase text-[var(--text-secondary)]">Avg ACS</div>
+            <div className="text-lg font-mono font-bold text-[var(--text-primary)]">
+              {filteredStats.acs}
+            </div>
+          </div>
+          <div className="rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-3 py-2">
+            <div className="text-[10px] font-mono uppercase text-[var(--text-secondary)]">K/D Ratio</div>
+            <div className="text-lg font-mono font-bold text-[var(--text-primary)]">
+              {filteredStats.kd}
+            </div>
+          </div>
+          <div className="rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-3 py-2">
+            <div className="text-[10px] font-mono uppercase text-[var(--text-secondary)]">KAST%</div>
+            <div className="text-lg font-mono font-bold text-[var(--text-primary)]">
+              {filteredStats.kast}%
             </div>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => toggleFavoritePlayer(player.id)}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded border text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto ${
-            isFollowed
-              ? 'bg-[#FF4655]/10 border-[#FF4655]/40 text-[#FF4655]'
-              : 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--text-primary)]'
-          }`}
-        >
-          <Star className={`w-3.5 h-3.5 ${isFollowed ? 'fill-[#FF4655]' : ''}`} />
-          {isFollowed ? 'Following' : 'Follow'}
-        </button>
       </section>
 
-      {/* 2. Career & Current Stats Overview */}
+      {/* 2. Full Tactical Stats Overview */}
       <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            Performance Stats
+            Tactical Stat Breakdown
           </h2>
           <div className="flex items-center gap-2 text-xs">
             <select
@@ -154,17 +205,16 @@ export function PlayerDetailClient({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2 tabular-nums">
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 tabular-nums">
           {[
-            { label: 'Rating', val: filteredStats.rating },
-            { label: 'ACS', val: filteredStats.acs },
-            { label: 'K/D', val: filteredStats.kd },
-            { label: 'KAST', val: `${filteredStats.kast}%` },
+            { label: 'Rounds', val: filteredStats.rnd },
             { label: 'ADR', val: filteredStats.adr },
             { label: 'HS%', val: `${filteredStats.hsPct}%` },
+            { label: 'KPR', val: filteredStats.kpr },
+            { label: 'APR', val: filteredStats.apr },
             { label: 'FKPR', val: filteredStats.fkpr },
             { label: 'FDPR', val: filteredStats.fdpr },
-            { label: 'Clutch', val: `${filteredStats.clutchPct}%` },
+            { label: 'Clutch%', val: `${filteredStats.clutchPct}%` },
           ].map((stat) => (
             <div
               key={stat.label}
@@ -183,70 +233,124 @@ export function PlayerDetailClient({
           Agent Pool Breakdown
         </h2>
         <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-5">
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left tabular-nums">
-              <thead>
-                <tr className="border-b border-[var(--border-hairline)] text-[10px] font-mono uppercase text-[var(--text-secondary)]">
-                  <th className="py-2 pr-3">Agent</th>
-                  <th className="py-2 pr-3">Role</th>
-                  <th className="py-2 pr-3 text-right">Rounds</th>
-                  <th className="py-2 pr-3 text-right">ACS</th>
-                  <th className="py-2 text-right">K/D</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-hairline)]">
-                {player.agentPool.map((a) => {
-                  const meta = getAgentMeta(a.agent);
-                  return (
-                    <tr key={a.agent}>
-                      <td className="py-2 pr-3">
-                        <span
-                          className="inline-flex px-2 py-0.5 rounded text-[11px] font-semibold border"
-                          style={{
-                            backgroundColor: `${meta.accent}18`,
-                            borderColor: `${meta.accent}44`,
-                            color: meta.accent,
-                          }}
-                        >
-                          {a.agent}
-                        </span>
-                      </td>
-                      <td className="py-2 pr-3 text-[var(--text-secondary)]">{a.role}</td>
-                      <td className="py-2 pr-3 text-right font-mono">{a.games}</td>
-                      <td className="py-2 pr-3 text-right font-mono">{a.acs}</td>
-                      <td className="py-2 text-right font-mono">{a.kd.toFixed(2)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {agentChartData.length > 0 && (
-            <div className="h-44 w-full pt-2 border-t border-[var(--border-hairline)]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={agentChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-hairline)" vertical={false} />
-                  <XAxis dataKey="agent" stroke="var(--text-secondary)" fontSize={11} />
-                  <YAxis stroke="var(--text-secondary)" fontSize={11} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--bg-surface)',
-                      border: '1px solid var(--border-hairline)',
-                      borderRadius: '6px',
-                      fontSize: '12px',
-                      color: 'var(--text-primary)',
-                    }}
-                  />
-                  <Bar dataKey="acs" name="Avg ACS" fill="#FF4655" radius={[3, 3, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+          {player.agentPool.length === 0 ? (
+            <div className="text-xs text-[var(--text-secondary)] py-4">
+              No per-agent breakdown recorded yet in the 30-day VLR window.
             </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left whitespace-nowrap tabular-nums">
+                  <thead>
+                    <tr className="border-b border-[var(--border-hairline)] text-[10px] font-mono uppercase text-[var(--text-secondary)]">
+                      <th className="py-2 pr-3">Agent</th>
+                      <th className="py-2 pr-3">Role</th>
+                      <th className="py-2 pr-3 text-right">Usage</th>
+                      <th className="py-2 pr-3 text-right">Rounds</th>
+                      <th className="py-2 pr-3">Win %</th>
+                      <th className="py-2 pr-3 text-right">ACS</th>
+                      <th className="py-2 pr-3 text-right">K/D</th>
+                      <th className="py-2 text-right">ADR</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                    {player.agentPool.map((a) => {
+                      const usagePct = Math.round((a.games / totalAgentGames) * 100);
+                      const winPct = a.games > 0 ? Math.round((a.wins / a.games) * 100) : 0;
+                      return (
+                        <tr key={a.agent} className="tactical-row hover:bg-[var(--bg-elevated)]">
+                          <td className="py-2.5 pr-3">
+                            <AgentIcon name={a.agent} size="sm" showName />
+                          </td>
+                          <td className="py-2.5 pr-3 text-[var(--text-secondary)]">{a.role}</td>
+                          <td className="py-2.5 pr-3 text-right font-mono">{usagePct}%</td>
+                          <td className="py-2.5 pr-3 text-right font-mono">{a.games}</td>
+                          <td className="py-2.5 pr-3 w-36">
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-[#0D9488] dark:bg-[#18E0B9]"
+                                  style={{ width: `${winPct}%` }}
+                                />
+                              </div>
+                              <span className="font-mono text-[11px] w-8 text-right">{winPct}%</span>
+                            </div>
+                          </td>
+                          <td className="py-2.5 pr-3 text-right font-mono font-semibold">{a.acs}</td>
+                          <td className="py-2.5 pr-3 text-right font-mono">{a.kd.toFixed(2)}</td>
+                          <td className="py-2.5 text-right font-mono text-[var(--text-secondary)]">{a.adr}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {agentChartData.length > 0 && (
+                <div className="h-44 w-full pt-2 border-t border-[var(--border-hairline)]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={agentChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border-hairline)" vertical={false} />
+                      <XAxis dataKey="agent" stroke="var(--text-secondary)" fontSize={11} />
+                      <YAxis stroke="var(--text-secondary)" fontSize={11} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: 'var(--bg-surface)',
+                          border: '1px solid var(--border-hairline)',
+                          borderRadius: '6px',
+                          fontSize: '12px',
+                          color: 'var(--text-primary)',
+                        }}
+                      />
+                      <Bar dataKey="acs" name="Avg ACS" fill="#FF4655" radius={[3, 3, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
 
-      {/* 4. Recent Matches */}
+      {/* 4. Map Performance Section */}
+      <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
+          <MapIcon className="w-4 h-4 text-[var(--text-secondary)]" />
+          Map Performance
+        </h2>
+        <div className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-x-auto">
+          {mapSplits.length === 0 ? (
+            <div className="p-5 text-xs text-[var(--text-secondary)]">
+              Per-map splits will populate as team map sample data is recorded.
+            </div>
+          ) : (
+            <table className="w-full text-xs text-left tabular-nums">
+              <thead>
+                <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[10px] font-mono uppercase text-[var(--text-secondary)]">
+                  <th className="py-2 px-4">Map</th>
+                  <th className="py-2 px-3 text-right">Played</th>
+                  <th className="py-2 px-3 text-right">Win %</th>
+                  <th className="py-2 px-3 text-right">Est. Rating</th>
+                  <th className="py-2 px-4 text-right">Est. ACS</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-hairline)]">
+                {mapSplits.map((ms) => (
+                  <tr key={ms.map} className="tactical-row hover:bg-[var(--bg-elevated)]">
+                    <td className="py-2 px-4 font-semibold text-[var(--text-primary)]">{ms.map}</td>
+                    <td className="py-2 px-3 text-right font-mono">{ms.played}</td>
+                    <td className="py-2 px-3 text-right font-mono text-[#0D9488] dark:text-[#18E0B9]">{ms.winPct}%</td>
+                    <td className="py-2 px-3 text-right font-mono font-bold">{ms.rating.toFixed(2)}</td>
+                    <td className="py-2 px-4 text-right font-mono">{ms.acs}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
+
+      {/* 5. Recent Matches */}
       <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
         <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
           <Swords className="w-4 h-4 text-[var(--text-secondary)]" />
@@ -264,7 +368,7 @@ export function PlayerDetailClient({
                 <Link
                   key={m.id}
                   href={`/matches/${m.id}`}
-                  className="flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors text-xs"
+                  className="tactical-row flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-elevated)] text-xs"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <TeamLogo team={tA} fallbackLabel={m.teamAId} size="sm" />
@@ -287,7 +391,7 @@ export function PlayerDetailClient({
         </div>
       </section>
 
-      {/* 5. Team & Career History Timeline */}
+      {/* 6. Team & Career History Timeline */}
       <section className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
         <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
           <Award className="w-4 h-4 text-[var(--text-secondary)]" />

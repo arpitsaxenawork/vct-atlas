@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'owcdn.net' },
       { protocol: 'https', hostname: 'vlr.gg' },
       { protocol: 'https', hostname: 'www.vlr.gg' },
+      { protocol: 'https', hostname: 'media.valorant-api.com' },
       { protocol: 'https', hostname: 'liquipedia.net' },
       { protocol: 'https', hostname: '*.supabase.co' },
     ],

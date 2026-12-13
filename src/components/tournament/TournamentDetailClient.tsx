@@ -17,6 +17,7 @@ import { QualificationPathStrip } from './QualificationPathStrip';
 import { BracketEngine } from './BracketEngine';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
+import { AgentIcon } from '@/components/ui/AgentIcon';
 import { SpoilerMask } from '@/components/layout/SpoilerMask';
 
 interface TournamentDetailClientProps {
@@ -277,18 +278,25 @@ export function TournamentDetailClient({
                 <Link
                   key={p.id}
                   href={`/players/${p.slug}`}
-                  className="flex items-center justify-between px-4 py-2.5 hover:bg-[var(--bg-elevated)]"
+                  className="tactical-row flex items-center justify-between px-4 py-2.5 hover:bg-[var(--bg-elevated)]"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <PlayerAvatar player={p} size="sm" />
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-xs font-semibold text-[var(--text-primary)]">{p.ign}</div>
-                      <div className="text-[11px] text-[var(--text-secondary)]">{team?.name ?? p.realName}</div>
+                      <div className="text-[11px] text-[var(--text-secondary)] truncate">{team?.name ?? p.realName}</div>
                     </div>
                   </div>
-                  <span className="text-xs font-mono tabular-nums text-[var(--text-secondary)]">
-                    {p.rating.toFixed(2)} R · {p.acs} ACS
-                  </span>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <div className="hidden sm:flex items-center gap-1">
+                      {p.agentPool.slice(0, 3).map((a) => (
+                        <AgentIcon key={a.agent} name={a.agent} size="sm" />
+                      ))}
+                    </div>
+                    <span className="text-xs font-mono tabular-nums text-[var(--text-secondary)]">
+                      <strong className="text-[#0D9488] dark:text-[#18E0B9]">{p.rating.toFixed(2)}</strong> R · {p.acs} ACS
+                    </span>
+                  </div>
                 </Link>
               );
             })}

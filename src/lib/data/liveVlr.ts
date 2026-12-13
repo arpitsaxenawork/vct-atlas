@@ -446,12 +446,16 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
         seenPlayers.add(pid);
 
         // Remember vlrggapi stats field mapping quirk observed in live payload
+        const parsedRounds = Number(s.rating) || Number(s.rounds_played) || 100;
         const parsedRating = Number(s.average_combat_score) || 1.0;
         const parsedAcs = Math.round(Number(s.kill_deaths) || 200);
         const parsedKd = Number(s.kill_assists_survived_traded) || 1.0;
         const parsedKast = parseInt(String(s.average_damage_per_round).replace('%', ''), 10) || 70;
         const parsedAdr = Math.round(Number(s.kills_per_round) || 130);
+        const parsedKpr = Number(s.assists_per_round) || 0.72;
+        const parsedApr = Number(s.first_kills_per_round) || 0.25;
         const parsedFkpr = Number(s.first_deaths_per_round) || 0.1;
+        const parsedFdpr = Number(s.headshot_percentage) || 0.1;
         const parsedHs = parseInt(String(s.clutch_success_percentage || '25').replace('%', ''), 10) || 25;
 
         const teamId =
@@ -480,7 +484,10 @@ export async function fetchLiveVlrEcosystem(): Promise<LiveEcosystemPayload> {
           adr: parsedAdr,
           hsPct: parsedHs,
           fkpr: parsedFkpr,
-          fdpr: 0.1,
+          fdpr: parsedFdpr,
+          kpr: parsedKpr,
+          apr: parsedApr,
+          roundsPlayed: parsedRounds,
           clutchPct: 16,
           agentPool: (s.agents ?? []).map((ag) => {
             const name = ag.charAt(0).toUpperCase() + ag.slice(1);
