@@ -5,6 +5,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
 import { Navbar } from '@/components/layout/Navbar';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
   title: 'VCT Atlas — Valorant Esports & 2027 Open Circuit',
   description:
     'Live Valorant matches, results, rankings, qualification pathways, and tournament brackets.',
+  applicationName: 'VCT Atlas',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
@@ -44,7 +46,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] py-3.5 px-4 sm:px-6">
             <div className="max-w-[1380px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
               <div className="flex items-center gap-3">
-                <span className="font-semibold text-[var(--text-primary)]">VCT Atlas</span>
+                <Link href="/" className="group">
+                  <BrandLogo size="sm" showWordmark />
+                </Link>
                 <Link href="/tournaments" className="hover:text-[var(--text-primary)]">
                   Events
                 </Link>

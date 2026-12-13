@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAtlasStore } from '@/store/useAtlasStore';
 import { CommandPalette } from './CommandPalette';
+import { BrandLogo } from './BrandLogo';
 
 const NAV_LINKS = [
   { href: '/', label: 'Hub', icon: Compass },
@@ -65,13 +66,8 @@ export function Navbar() {
         <div className="max-w-[1380px] mx-auto px-3 sm:px-6 h-12 flex items-center justify-between gap-3">
           {/* Brand + Nav */}
           <div className="flex items-center gap-5 min-w-0">
-            <Link href="/" className="flex items-center gap-2 shrink-0 group">
-              <div className="tactical-chamfer w-6 h-6 bg-[#FF4655] flex items-center justify-center font-mono font-bold text-[11px] text-white transition-transform duration-150 group-hover:scale-105">
-                VA
-              </div>
-              <span className="font-bold tracking-tight text-[var(--text-primary)] text-sm">
-                VCT Atlas
-              </span>
+            <Link href="/" className="flex items-center shrink-0 group">
+              <BrandLogo size="md" showWordmark />
             </Link>
 
             <nav className="hidden md:flex items-center gap-0.5">
@@ -158,6 +154,9 @@ export function Navbar() {
         {/* Mobile Drawer */}
         {mobileOpen && (
           <div className="md:hidden border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2.5 space-y-1">
+            <div className="px-3 py-2 border-b border-[var(--border-hairline)] mb-1">
+              <BrandLogo size="sm" showWordmark />
+            </div>
             {NAV_LINKS.map((item) => {
               const Icon = item.icon;
               const active =
