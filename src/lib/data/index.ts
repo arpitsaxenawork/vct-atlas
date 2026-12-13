@@ -3,6 +3,7 @@ import { SEED_TEAMS, SEED_PLAYERS } from '@/data/seed-teams-players';
 import { TournamentFilter } from '@/services/vctService';
 import { isSupabaseConfigured, supabaseSelect } from '@/lib/supabase';
 import { fetchLiveVlrEcosystem, LiveEcosystemPayload } from './liveVlr';
+import { fetchVlrMatchDetail, fetchVlrPlayerFallback } from '@/lib/connectors/vlrMatchDetail';
 import { toSlug } from '@/lib/slug';
 import {
   ChampionshipPointsEntry,
@@ -210,19 +211,53 @@ export async function getMatchById(id: string): Promise<{
   error?: string;
 }> {
   const eco = await getLiveEcosystem();
-  const match = eco.matches.find((m) => m.id === id);
-  if (!match) {
+  const baseMatch = eco.matches.find((m) => m.id === id);
+  if (!baseMatch) {
     return { h2hMatches: [], players: eco.players, error: eco.error };
   }
-  const tournament = eco.tournaments.find((t) => t.id === match.tournamentId);
-  const teamA = eco.teams.find((t) => t.id === match.teamAId);
-  const teamB = eco.teams.find((t) => t.id === match.teamBId);
+  const tournament = eco.tournaments.find((t) => t.id === baseMatch.tournamentId);
+  const teamA = eco.teams.find((t) => t.id === baseMatch.teamAId);
+  const teamB = eco.teams.find((t) => t.id === baseMatch.teamBId);
   const h2hMatches = eco.matches.filter(
     (m) =>
-      (m.teamAId === match.teamAId && m.teamBId === match.teamBId) ||
-      (m.teamAId === match.teamBId && m.teamBId === match.teamAId)
+      (m.teamAId === baseMatch.teamAId && m.teamBId === baseMatch.teamBId) ||
+      (m.teamAId === baseMatch.teamBId && m.teamBId === baseMatch.teamAId)
   );
-  return { match, tournament, teamA, teamB, h2hMatches, players: eco.players, error: eco.error };
+
+  // Enrich match natively with live VLR map vetoes, map scores, and player scoreboards
+  const detail = await fetchVlrMatchDetail(
+    baseMatch.id,
+    baseMatch.teamAId,
+    baseMatch.teamBId,
+    teamA?.name
+  );
+
+  const enrichedMatch: Match = detail
+    ? {
+        ...baseMatch,
+        vetoes: detail.vetoes.length > 0 ? detail.vetoes : baseMatch.vetoes,
+        maps: detail.maps.length > 0 ? detail.maps : baseMatch.maps,
+      }
+    : baseMatch;
+
+  const mergedPlayers = [...eco.players];
+  if (detail?.discoveredPlayers) {
+    for (const dp of detail.discoveredPlayers) {
+      if (!mergedPlayers.some((p) => p.id === dp.id || p.slug === dp.slug)) {
+        mergedPlayers.push(dp);
+      }
+    }
+  }
+
+  return {
+    match: enrichedMatch,
+    tournament,
+    teamA,
+    teamB,
+    h2hMatches,
+    players: mergedPlayers,
+    error: eco.error,
+  };
 }
 
 export async function getTeamBySlug(slug: string): Promise<{
@@ -307,13 +342,20 @@ export async function getPlayerBySlug(slug: string): Promise<{
     }
   }
 
-  const player = allPlayers.find(
+  let player = allPlayers.find(
     (p) =>
       p.slug === clean ||
       toSlug(p.ign) === clean ||
       p.id === slug ||
       p.slug.startsWith(`${clean}-`)
   );
+
+  if (!player) {
+    const idMatch = clean.match(/-(\d+)$/);
+    if (idMatch?.[1]) {
+      player = (await fetchVlrPlayerFallback(idMatch[1], clean)) ?? undefined;
+    }
+  }
 
   if (!player) {
     return { recentMatches: [], tournaments: [], teams: eco.teams, error: eco.error };

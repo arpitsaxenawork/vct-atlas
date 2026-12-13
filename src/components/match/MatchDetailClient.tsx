@@ -192,16 +192,6 @@ export function MatchDetailClient({
           </div>
 
           <div className="flex items-center gap-2">
-            {match.streamUrl && (
-              <a
-                href={match.streamUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#FF4655] text-white text-xs font-medium"
-              >
-                <ExternalLink className="w-3 h-3" /> VLR Match Page
-              </a>
-            )}
             {match.vodUrl && (
               <a
                 href={match.vodUrl}
@@ -210,6 +200,16 @@ export function MatchDetailClient({
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-xs font-medium text-[var(--text-primary)]"
               >
                 <Video className="w-3 h-3" /> VOD
+              </a>
+            )}
+            {match.streamUrl && (
+              <a
+                href={match.streamUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                Source: VLR.gg <ExternalLink className="w-3 h-3" />
               </a>
             )}
           </div>
@@ -277,6 +277,42 @@ export function MatchDetailClient({
             </div>
           )}
         </div>
+
+        {/* Map Veto Sequence */}
+        {match.vetoes.length > 0 && (
+          <div className="pt-3 border-t border-[var(--border-hairline)]">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+              Map Veto
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {match.vetoes.map((v) => {
+                const tLabel =
+                  v.teamId === 'Decider'
+                    ? 'Decider'
+                    : v.teamId === teamA?.id
+                    ? teamA?.tag ?? 'A'
+                    : teamB?.tag ?? 'B';
+                return (
+                  <span
+                    key={v.order}
+                    className={`px-2 py-1 rounded border text-[11px] flex items-center gap-1 ${
+                      v.action === 'Ban'
+                        ? 'bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--text-secondary)]'
+                        : v.action === 'Pick'
+                        ? 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30'
+                        : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30'
+                    }`}
+                  >
+                    <span className="font-mono text-[10px] opacity-70">{v.order}.</span>
+                    <span className="font-semibold">{tLabel}</span>
+                    <span className="uppercase text-[10px] opacity-75">{v.action}</span>
+                    <span className="font-semibold">{v.map}</span>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Map Scoreboards (when available) */}
@@ -347,18 +383,20 @@ export function MatchDetailClient({
           </div>
         </section>
       ) : (
-        <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-xs text-[var(--text-secondary)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-xs text-[var(--text-secondary)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <span>
-            Map-by-map player stats are not exposed in the lightweight VLR feed for this series.
+            {match.status === 'upcoming'
+              ? 'Series has not started yet — map vetoes and player scoreboards will appear here once live.'
+              : 'Some granular map stats are not available yet for this series.'}
           </span>
           {match.streamUrl && (
             <a
               href={match.streamUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-[#FF4655] hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] shrink-0"
             >
-              Open Full Boxscore on VLR.gg <ExternalLink className="w-3 h-3" />
+              View raw match on VLR.gg <ExternalLink className="w-3 h-3" />
             </a>
           )}
         </section>
