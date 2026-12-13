@@ -1,7 +1,9 @@
 import { SEED_TOURNAMENTS, SEED_TOURNAMENT_LINKS } from '@/data/seed-tournaments';
+import { SEED_TEAMS, SEED_PLAYERS } from '@/data/seed-teams-players';
 import { TournamentFilter } from '@/services/vctService';
 import { isSupabaseConfigured, supabaseSelect } from '@/lib/supabase';
 import { fetchLiveVlrEcosystem, LiveEcosystemPayload } from './liveVlr';
+import { toSlug } from '@/lib/slug';
 import {
   ChampionshipPointsEntry,
   Match,
@@ -169,14 +171,26 @@ export async function getTournamentBySlug(slug: string): Promise<{
     .filter((x): x is { link: TournamentLink; tournament: Tournament } => x !== null);
 
   const matches = eco.matches.filter((m) => m.tournamentId === tournament.id);
+  const mergedTeams = [...eco.teams];
+  for (const st of SEED_TEAMS) {
+    if (!mergedTeams.some((t) => t.id === st.id || t.slug === st.slug)) {
+      mergedTeams.push(st);
+    }
+  }
+  const mergedPlayers = [...eco.players];
+  for (const sp of SEED_PLAYERS) {
+    if (!mergedPlayers.some((p) => p.id === sp.id || p.slug === sp.slug)) {
+      mergedPlayers.push(sp);
+    }
+  }
 
   return {
     tournament,
     upstream,
     downstream,
     matches,
-    teams: eco.teams,
-    players: eco.players,
+    teams: mergedTeams,
+    players: mergedPlayers,
     error: eco.error,
   };
 }
@@ -220,16 +234,59 @@ export async function getTeamBySlug(slug: string): Promise<{
   error?: string;
 }> {
   const eco = await getLiveEcosystem();
-  const team = eco.teams.find((t) => t.slug === slug);
-  if (!team) {
-    return { roster: [], tournaments: [], matches: [], teams: eco.teams, error: eco.error };
+  const clean = toSlug(decodeURIComponent(slug));
+
+  const allTeams = [...eco.teams];
+  for (const st of SEED_TEAMS) {
+    if (!allTeams.some((t) => t.id === st.id || t.slug === st.slug)) {
+      allTeams.push(st);
+    }
   }
-  const roster = eco.players.filter((p) => p.currentTeamId === team.id);
-  const tournaments = eco.tournaments.filter((t) =>
-    t.participatingTeams.some((p) => p.teamId === team.id)
+
+  const team = allTeams.find(
+    (t) =>
+      t.slug === clean ||
+      toSlug(t.name) === clean ||
+      t.id === slug ||
+      toSlug(t.tag) === clean
+  );
+
+  if (!team) {
+    return { roster: [], tournaments: [], matches: [], teams: allTeams, error: eco.error };
+  }
+
+  const roster = eco.players.filter(
+    (p) => p.currentTeamId === team.id || toSlug(p.realName) === toSlug(team.name)
   );
   const matches = eco.matches.filter((m) => m.teamAId === team.id || m.teamBId === team.id);
-  return { team, roster, tournaments, matches, teams: eco.teams, error: eco.error };
+
+  // Dynamically compute W/L recent form from completed matches if empty
+  const computedForm =
+    team.recentForm.length > 0
+      ? team.recentForm
+      : matches
+          .filter((m) => m.status === 'completed')
+          .slice(0, 5)
+          .map((m) => {
+            const isA = m.teamAId === team.id;
+            return (isA ? m.scoreA > m.scoreB : m.scoreB > m.scoreA) ? ('W' as const) : ('L' as const);
+          });
+
+  const matchTourneyIds = new Set(matches.map((m) => m.tournamentId));
+  const tournaments = [...eco.tournaments, ...SEED_TOURNAMENTS].filter(
+    (t, idx, arr) =>
+      arr.findIndex((x) => x.id === t.id) === idx &&
+      (t.participatingTeams.some((p) => p.teamId === team.id) || matchTourneyIds.has(t.id))
+  );
+
+  return {
+    team: { ...team, recentForm: computedForm },
+    roster,
+    tournaments,
+    matches,
+    teams: allTeams,
+    error: eco.error,
+  };
 }
 
 export async function getPlayerBySlug(slug: string): Promise<{
@@ -241,11 +298,31 @@ export async function getPlayerBySlug(slug: string): Promise<{
   error?: string;
 }> {
   const eco = await getLiveEcosystem();
-  const player = eco.players.find((p) => p.slug === slug);
+  const clean = toSlug(decodeURIComponent(slug));
+
+  const allPlayers = [...eco.players];
+  for (const sp of SEED_PLAYERS) {
+    if (!allPlayers.some((p) => p.id === sp.id || p.slug === sp.slug)) {
+      allPlayers.push(sp);
+    }
+  }
+
+  const player = allPlayers.find(
+    (p) =>
+      p.slug === clean ||
+      toSlug(p.ign) === clean ||
+      p.id === slug ||
+      p.slug.startsWith(`${clean}-`)
+  );
+
   if (!player) {
     return { recentMatches: [], tournaments: [], teams: eco.teams, error: eco.error };
   }
-  const team = eco.teams.find((t) => t.id === player.currentTeamId);
+
+  const allTeams = [...eco.teams, ...SEED_TEAMS];
+  const team = allTeams.find(
+    (t) => t.id === player.currentTeamId || toSlug(t.name) === toSlug(player.realName)
+  );
   const recentMatches = team
     ? eco.matches.filter((m) => m.teamAId === team.id || m.teamBId === team.id)
     : [];
@@ -254,7 +331,7 @@ export async function getPlayerBySlug(slug: string): Promise<{
     team,
     recentMatches,
     tournaments: eco.tournaments,
-    teams: eco.teams,
+    teams: allTeams,
     error: eco.error,
   };
 }

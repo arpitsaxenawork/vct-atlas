@@ -214,12 +214,8 @@ export function BracketEngine({ tournament, teams }: BracketEngineProps) {
                 ) : (
                   rows.map((r) => {
                     const team = teamById.get(r.teamId);
-                    return (
-                      <Link
-                        key={r.teamId}
-                        href={team ? `/teams/${team.slug}` : '#'}
-                        className="flex items-center justify-between text-xs p-1 rounded hover:bg-[var(--bg-surface)]"
-                      >
+                    const content = (
+                      <>
                         <div className="flex items-center gap-1.5">
                           <TeamBadge team={team} size="sm" />
                           <SpoilerMask spoilerKey={`swiss-${tournament.id}-${r.teamId}`} placeholder="TBD">
@@ -231,7 +227,20 @@ export function BracketEngine({ tournament, teams }: BracketEngineProps) {
                             {r.roundDiff > 0 ? `+${r.roundDiff}` : r.roundDiff}
                           </span>
                         </SpoilerMask>
+                      </>
+                    );
+                    return team ? (
+                      <Link
+                        key={r.teamId}
+                        href={`/teams/${team.slug}`}
+                        className="flex items-center justify-between text-xs p-1 rounded hover:bg-[var(--bg-surface)]"
+                      >
+                        {content}
                       </Link>
+                    ) : (
+                      <div key={r.teamId} className="flex items-center justify-between text-xs p-1 rounded">
+                        {content}
+                      </div>
                     );
                   })
                 )}

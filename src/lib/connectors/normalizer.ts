@@ -13,6 +13,7 @@ import {
   PandaScoreTournamentRaw,
 } from './pandascore';
 import { VlrMatchRaw } from './vlr';
+import { toSlug } from '@/lib/slug';
 
 export function classifyTournamentMeta(name: string): {
   territory: Territory;
@@ -63,10 +64,7 @@ export function classifyTournamentMeta(name: string): {
 }
 
 function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  return toSlug(input);
 }
 
 function parsePrizePool(raw: string | null): number {

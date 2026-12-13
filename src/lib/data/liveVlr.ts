@@ -1,5 +1,6 @@
 import { classifyTournamentMeta } from '@/lib/connectors/normalizer';
 import { getAgentMeta } from '@/lib/agents';
+import { toSlug } from '@/lib/slug';
 import {
   Match,
   Player,
@@ -84,10 +85,7 @@ export interface LiveEcosystemPayload {
 }
 
 function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  return toSlug(input);
 }
 
 function normalizeLogoUrl(raw?: string): string | undefined {

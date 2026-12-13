@@ -216,18 +216,30 @@ export function MatchDetailClient({
         </div>
 
         <div className="py-5 grid grid-cols-1 md:grid-cols-3 items-center gap-4">
-          <Link
-            href={teamA ? `/teams/${teamA.slug}` : '#'}
-            className="flex items-center justify-center md:justify-end gap-3 group"
-          >
-            <div className="text-right">
-              <div className="text-base sm:text-lg font-bold text-[var(--text-primary)] group-hover:text-[#FF4655]">
-                {teamA?.name ?? match.teamAId}
+          {teamA ? (
+            <Link
+              href={`/teams/${teamA.slug}`}
+              className="flex items-center justify-center md:justify-end gap-3 group"
+            >
+              <div className="text-right">
+                <div className="text-base sm:text-lg font-bold text-[var(--text-primary)] group-hover:text-[#FF4655]">
+                  {teamA.name}
+                </div>
+                <div className="text-xs text-[var(--text-secondary)]">{teamA.subRegion}</div>
               </div>
-              <div className="text-xs text-[var(--text-secondary)]">{teamA?.subRegion ?? 'Team A'}</div>
+              <TeamBadge team={teamA} size="lg" />
+            </Link>
+          ) : (
+            <div className="flex items-center justify-center md:justify-end gap-3">
+              <div className="text-right">
+                <div className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                  {match.teamAId}
+                </div>
+                <div className="text-xs text-[var(--text-secondary)]">Team A</div>
+              </div>
+              <TeamBadge fallbackLabel={match.teamAId} size="lg" />
             </div>
-            <TeamBadge team={teamA} fallbackLabel={match.teamAId} size="lg" />
-          </Link>
+          )}
 
           <div className="flex flex-col items-center justify-center">
             <SpoilerMask spoilerKey={`match-hero-${match.id}`} placeholder="• : •">
@@ -240,18 +252,30 @@ export function MatchDetailClient({
             </div>
           </div>
 
-          <Link
-            href={teamB ? `/teams/${teamB.slug}` : '#'}
-            className="flex items-center justify-center md:justify-start gap-3 group"
-          >
-            <TeamBadge team={teamB} fallbackLabel={match.teamBId} size="lg" />
-            <div>
-              <div className="text-base sm:text-lg font-bold text-[var(--text-primary)] group-hover:text-[#FF4655]">
-                {teamB?.name ?? match.teamBId}
+          {teamB ? (
+            <Link
+              href={`/teams/${teamB.slug}`}
+              className="flex items-center justify-center md:justify-start gap-3 group"
+            >
+              <TeamBadge team={teamB} size="lg" />
+              <div>
+                <div className="text-base sm:text-lg font-bold text-[var(--text-primary)] group-hover:text-[#FF4655]">
+                  {teamB.name}
+                </div>
+                <div className="text-xs text-[var(--text-secondary)]">{teamB.subRegion}</div>
               </div>
-              <div className="text-xs text-[var(--text-secondary)]">{teamB?.subRegion ?? 'Team B'}</div>
+            </Link>
+          ) : (
+            <div className="flex items-center justify-center md:justify-start gap-3">
+              <TeamBadge fallbackLabel={match.teamBId} size="lg" />
+              <div>
+                <div className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                  {match.teamBId}
+                </div>
+                <div className="text-xs text-[var(--text-secondary)]">Team B</div>
+              </div>
             </div>
-          </Link>
+          )}
         </div>
       </section>
 

@@ -17,6 +17,8 @@ import {
   Sun,
   Swords,
   Trophy,
+  User,
+  Users,
   X,
 } from 'lucide-react';
 import { useAtlasStore } from '@/store/useAtlasStore';
@@ -24,10 +26,13 @@ import { SupportedTimezone, TIMEZONE_OPTIONS } from '@/lib/formatters';
 import { CommandPalette } from './CommandPalette';
 
 const NAV_LINKS = [
-  { href: '/', label: 'Matches', icon: Compass },
+  { href: '/', label: 'Hub', icon: Compass },
+  { href: '/matches', label: 'Matches', icon: Swords },
   { href: '/tournaments', label: 'Events', icon: Trophy },
-  { href: '/roadmap', label: 'Circuit DAG', icon: GitFork },
-  { href: '/standings', label: 'Rankings', icon: Award },
+  { href: '/teams', label: 'Teams', icon: Users },
+  { href: '/players', label: 'Players', icon: User },
+  { href: '/roadmap', label: 'Roadmap', icon: GitFork },
+  { href: '/standings', label: 'Standings', icon: Award },
 ];
 
 export function Navbar() {
@@ -86,12 +91,12 @@ export function Navbar() {
               </span>
             </Link>
 
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-0.5">
               {NAV_LINKS.map((item) => {
                 const Icon = item.icon;
                 const active =
                   item.href === '/'
-                    ? pathname === '/' || pathname.startsWith('/matches')
+                    ? pathname === '/'
                     : pathname.startsWith(item.href);
                 return (
                   <Link
@@ -108,17 +113,6 @@ export function Navbar() {
                   </Link>
                 );
               })}
-              <Link
-                href="/matches"
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium transition-colors ${
-                  pathname === '/matches'
-                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-hairline)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Swords className="w-3.5 h-3.5" />
-                Ticker
-              </Link>
             </nav>
           </div>
 

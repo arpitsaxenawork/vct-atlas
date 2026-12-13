@@ -167,8 +167,22 @@ export function MatchTicker({ matches, tournaments, teams, error }: MatchTickerP
 
       {/* Dense Match Grid */}
       {filteredMatches.length === 0 ? (
-        <div className="py-8 text-center text-xs text-[var(--text-secondary)]">
-          No matches found for current filters.
+        <div className="py-8 text-center space-y-2">
+          <div className="text-xs text-[var(--text-secondary)]">
+            No matches right now for these filters — view upcoming or recent results.
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setTerritory('All');
+              setTier('All');
+              setStatus('All');
+              setMyFeedOnly(false);
+            }}
+            className="px-3 py-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-primary)] cursor-pointer"
+          >
+            Reset Filters
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 divide-y sm:divide-y-0 sm:gap-px bg-[var(--border-hairline)]">
